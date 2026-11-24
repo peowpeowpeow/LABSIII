@@ -2,6 +2,8 @@
 
 Курсовой проект: Node.js + Express + PostgreSQL (Sequelize) + MongoDB (Mongoose) + Socket.IO, клиент — React (Vite).
 
+PostgreSQL хранит учётные записи. MongoDB хранит карточки доноров, историю донаций и сообщения чата.
+
 ## Запуск в Docker (лабораторная работа 8)
 
 Нужен только Docker Desktop. Для РБ в Settings → Docker Engine добавить зеркала:
@@ -10,12 +12,9 @@
 1. Скопировать `.env.example` в `.env` и заполнить POSTGRES_PASSWORD и JWT_SECRET.
 2. Собрать и запустить:
    docker compose up --build
-3. Во втором терминале заполнить базы тестовыми данными:
-   docker compose exec backend npx sequelize-cli db:seed:all
-   docker compose exec backend node mongo/seed.js
-4. Зарегистрировать пользователя: POST http://localhost:3000/auth/register
+3. При необходимости зарегистрировать пользователя: POST http://localhost:3000/auth/register
    с полями email и password (не менее 8 символов, заглавная буква и цифра).
-5. Открыть http://localhost.
+4. Открыть http://localhost. Тестовую карточку можно добавить во вкладке «Доноры», а донацию ‒ во вкладке «Аналитика».
 
 | Сервис | Образ | Порт |
 |---|---|---|
@@ -27,10 +26,18 @@
 Проверка состояния: http://localhost:3000/health. Остановка: docker compose down
 (с флагом -v удаляются и данные баз).
 
+### Обновление существующей установки
+
+В PowerShell в корне проекта выполнить `docker compose up -d --build`. При первом
+запуске backend переносит отсутствующие карточки из прежней таблицы `Donors`
+и сохраняет донации уже существующих карточек MongoDB. Таблица `Donors` остаётся
+в PostgreSQL, а приложение работает с карточками MongoDB. Результат переноса
+показывает команда `docker compose logs backend`.
+
 ## Запуск без Docker
 
 1. PostgreSQL: база `blood_donation`, параметры — в `config/config.json`.
-2. В корне: npm install, npx sequelize-cli db:migrate, npx sequelize-cli db:seed:all.
+2. В корне выполнить npm install. Backend создаст таблицу учётных записей при запуске.
 3. В `.env` указать MONGO_URI (Atlas или mongodb://127.0.0.1:27017/blood_donation).
 4. Сервер: npm run dev (http://localhost:3000).
 5. Клиент: в папке client — npm install, npm run dev (http://localhost:5173).

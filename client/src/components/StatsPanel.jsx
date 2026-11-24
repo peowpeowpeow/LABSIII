@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { fetchMongoStats, fetchMongoDonors, addMongoDonation, syncMongoDatabases, getErrorMessage } from '../api';
+import { fetchMongoStats, fetchMongoDonors, addMongoDonation, getErrorMessage } from '../api';
 import { withRetry } from '../utils/retry';
 
 const MAX_RETRIES = 3;
@@ -34,7 +34,6 @@ function StatsPanel() {
     const [mongoDonors, setMongoDonors] = useState([]);
     const [donationData, setDonationData] = useState({ donorId: '', volumeMl: 450, center: 'РНПЦ трансфузиологии' });
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [isSyncing, setIsSyncing] = useState(false);
 
     const loadStats = useCallback((signal) => {
         withRetry(() => fetchMongoStats(signal), {
@@ -92,19 +91,6 @@ function StatsPanel() {
         }
     };
 
-    const handleSync = async () => {
-        setIsSyncing(true);
-        try {
-            const res = await syncMongoDatabases();
-            alert(res.message);
-            setReloadKey(k => k + 1);
-        } catch (err) {
-            alert('Ошибка: ' + getErrorMessage(err));
-        } finally {
-            setIsSyncing(false);
-        }
-    };
-
     if (loading) {
         return (
             <div className="stats-loading">
@@ -135,9 +121,6 @@ function StatsPanel() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h2 style={{ margin: 0, fontSize: '20px', color: 'var(--text-main)', fontWeight: 600 }}>Аналитика</h2>
                 <div style={{ display: 'flex', gap: '12px' }}>
-                    <button className="btn-secondary" onClick={handleSync} disabled={isSyncing}>
-                        {isSyncing ? 'Синхронизация...' : 'Синхронизировать базы'}
-                    </button>
                     <button className="btn-primary btn-add" onClick={openModal}>Добавить донацию</button>
                 </div>
             </div>

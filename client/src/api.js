@@ -5,7 +5,6 @@ const DONORS_URL = '/donors';
 const LOGIN_URL = '/auth/login';
 const MONGO_STATS_URL = '/mongo/donors/stats';
 const MONGO_DONORS_URL = '/mongo/donors';
-const MONGO_SYNC_URL = '/mongo/sync';
 
 
 const api = axios.create({
@@ -37,7 +36,7 @@ api.interceptors.response.use(
 
 
 const fromServer = (d) => ({
-    id: d.id,
+    id: d._id ?? d.id,
     fullName: d.fullName,
     bloodType: d.bloodType,
     phone: d.phone,
@@ -102,12 +101,6 @@ export async function fetchMongoDonors(signal) {
 
 export async function addMongoDonation(donorId, donation) {
     const res = await api.post(`${MONGO_DONORS_URL}/${donorId}/donations`, donation);
-    return res.data;
-}
-
-
-export async function syncMongoDatabases() {
-    const res = await api.post(MONGO_SYNC_URL);
     return res.data;
 }
 

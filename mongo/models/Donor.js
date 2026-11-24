@@ -32,6 +32,8 @@ const donorSchema = new mongoose.Schema({
     },
     phone: { type: String, required: [true, 'Телефон обязателен'], trim: true },
     email: { type: String, trim: true, lowercase: true, unique: true, sparse: true },
+    registrationDate: { type: String, match: /^\d{4}-\d{2}-\d{2}$/ },
+    legacyPostgresId: { type: Number, unique: true, sparse: true, select: false },
     address: addressSchema,
     contraindications: [String],
     donations: [donationSchema]

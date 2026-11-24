@@ -77,7 +77,9 @@ router.get('/:id', async (req, res) => {
 
 router.post('/', async (req, res) => {
     try {
-        const donor = await Donor.create(req.body);
+        const data = { ...req.body };
+        if (data.email === null || data.email === '') delete data.email;
+        const donor = await Donor.create(data);
         res.status(201).json(donor);
     } catch (err) {
         handleError(err, res);
@@ -86,7 +88,12 @@ router.post('/', async (req, res) => {
 
 router.put('/:id', async (req, res) => {
     try {
-        const donor = await Donor.findByIdAndUpdate(req.params.id, req.body, {
+        const data = { ...req.body };
+        if (data.email === null || data.email === '') {
+            delete data.email;
+            data.$unset = { ...data.$unset, email: 1 };
+        }
+        const donor = await Donor.findByIdAndUpdate(req.params.id, data, {
             new: true,
             runValidators: true
         });

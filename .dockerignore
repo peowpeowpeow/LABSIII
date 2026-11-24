@@ -11,4 +11,3 @@ src
 Dockerfile
 docker-compose.yml
 README.md
-sync.js
