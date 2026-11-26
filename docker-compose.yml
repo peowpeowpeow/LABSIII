@@ -39,7 +39,7 @@ services:
       MONGO_URI: mongodb://mongo:27017/blood_donation
       JWT_SECRET: ${JWT_SECRET}
     ports:
-      - "3000:3000"
+      - "${BACKEND_HOST_PORT:-3000}:3000"
     depends_on:
       postgres:
         condition: service_healthy
