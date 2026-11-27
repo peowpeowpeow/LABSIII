@@ -4,12 +4,32 @@
     min-height: 100vh;
 }
 
-.main-content {
+.app-content {
     flex: 1;
+    min-width: 0;
+}
+
+.app-content.has-sidebar {
+    display: grid;
+    grid-template-columns: clamp(140px, 14vw, 176px) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(16px, 2vw, 28px);
+    width: 100%;
+    padding: 24px clamp(16px, 2.5vw, 36px) 32px;
+}
+
+.main-content {
+    min-width: 0;
     width: 100%;
     max-width: 1400px;
     margin: 0 auto;
     padding: 30px 40px;
+}
+
+.has-sidebar .main-content {
+    max-width: none;
+    margin: 0;
+    padding: 0;
 }
 
 .header {
@@ -208,14 +228,13 @@
     background: rgba(255, 255, 255, 0.15);
 }
 
+.site-sidebar {
+    min-width: 0;
+}
+
 .tabs {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 20px 40px 0;
-    display: flex;
-    justify-content: center;
-    gap: 24px;
-    border-bottom: 1px solid var(--border-color);
+    display: grid;
+    gap: 2px;
 }
 
 .tab {
@@ -224,10 +243,13 @@
     color: var(--text-muted);
     font-size: 15px;
     font-weight: 600;
-    padding: 0 0 12px 0;
-    border-radius: 0;
-    border-bottom: 3px solid transparent;
-    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-inline-start: 3px solid transparent;
+    overflow-wrap: anywhere;
+    transition: color 0.2s, border-color 0.2s;
 }
 
 .tab:hover {
@@ -236,12 +258,63 @@
 
 .tab.active {
     color: #d32f2f;
-    border-bottom-color: #d32f2f;
+    border-inline-start-color: currentColor;
 }
 
 body.dark-theme .tab.active {
     color: #ef5350;
-    border-bottom-color: #ef5350;
+}
+
+.sidebar-filters {
+    margin-top: 18px;
+    padding: 16px 8px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.sidebar-filters h2 {
+    margin: 0 0 10px 4px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sidebar-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.sidebar-filter-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-height: 36px;
+    padding: 5px 7px;
+    color: var(--text-main);
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: start;
+}
+
+.sidebar-filter-button > span:last-child {
+    color: var(--text-muted);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.sidebar-filter-button:hover {
+    background: var(--input-bg);
+}
+
+.sidebar-filter-button[aria-pressed="true"] {
+    background: var(--accent-light);
+    box-shadow: inset 0 0 0 1px var(--border-color);
+}
+
+.sidebar-filter-all {
+    grid-column: 1 / -1;
 }
 
 .login-wrapper {
@@ -276,7 +349,7 @@ body.dark-theme .tab.active {
 
 .top-stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
     margin-bottom: 24px;
 }
@@ -327,6 +400,7 @@ body.dark-theme .tab.active {
 
 .search-input {
     flex: 1;
+    min-width: 0;
     padding: 10px 14px;
 }
 
@@ -381,6 +455,7 @@ body.dark-theme .tab.active {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 14px;
     transition: transform 0.2s, box-shadow 0.2s;
 }
 
@@ -396,10 +471,16 @@ body.dark-theme .tab.active {
     margin-bottom: 6px;
 }
 
+.donor-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .donor-details {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    gap: 8px 16px;
     font-size: 13px;
     color: var(--text-muted);
 }
@@ -421,6 +502,8 @@ body.dark-theme .blood-badge {
 
 .donor-actions {
     display: flex;
+    flex-wrap: wrap;
+    flex-shrink: 0;
     gap: 8px;
 }
 
@@ -528,7 +611,7 @@ body.dark-theme .btn-delete:hover {
 
 .analytics-summary {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
 }
 
@@ -597,11 +680,14 @@ body.dark-theme .summary-value {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .chart-row-left {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 12px;
 }
 
@@ -647,15 +733,13 @@ body.dark-theme .summary-value {
 
 .modal-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
+    inset: 0;
+    padding: 16px;
     background: rgba(0, 0, 0, 0.4);
     backdrop-filter: blur(4px);
     display: flex;
-    align-items: center;
     justify-content: center;
+    overflow-y: auto;
     z-index: 2000;
     animation: fadeIn 0.2s ease;
 }
@@ -664,6 +748,7 @@ body.dark-theme .summary-value {
     background: var(--bg-card);
     width: 100%;
     max-width: 440px;
+    margin-block: auto;
     padding: 32px;
     border-radius: 16px;
     box-shadow: 0 20px 40px rgba(0,0,0,0.15);
@@ -690,6 +775,7 @@ body.dark-theme .summary-value {
 .modal-content h3 {
     font-size: 20px;
     margin-bottom: 24px;
+    padding-right: 66px;
     font-weight: 600;
 }
 
@@ -803,13 +889,15 @@ body.dark-theme .urgent-alert {
 
 .chat-layout {
     display: grid;
-    grid-template-columns: 260px 1fr;
+    grid-template-columns: minmax(190px, 240px) minmax(0, 1fr);
     gap: 20px;
     margin-top: 10px;
 }
 
 .chat-sidebar,
 .chat-main {
+    min-width: 0;
+    overflow-wrap: anywhere;
     background: var(--bg-card);
     border-radius: 12px;
     border: 1px solid var(--border-color);
@@ -938,6 +1026,7 @@ body.dark-theme .room-btn.active {
     margin-bottom: 4px;
     display: flex;
     justify-content: space-between; 
+    flex-wrap: wrap;
     color: var(--text-muted);
     gap: 8px; 
     }
@@ -973,6 +1062,7 @@ body.dark-theme .room-btn.active {
 
 .chat-form input {
     flex: 1;
+    min-width: 0;
     background: var(--input-bg);
 }
 
@@ -986,16 +1076,56 @@ body.dark-theme .room-btn.active {
     to { opacity: 1; transform: translateY(0); }
 }
 
-@media (max-width: 768px) {
+@media (min-width: 901px) and (min-height: 560px) {
+    .site-sidebar { position: sticky; top: 96px; }
+}
+
+@media (min-width: 1320px) {
+    .donor-page {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(182px, 14vw, 228px);
+        grid-template-areas: "results stats";
+        gap: 20px;
+        align-items: start;
+    }
+
+    .donor-page .right-panel { grid-area: results; }
+    .donor-page .top-stats {
+        grid-area: stats;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        margin-bottom: 0;
+    }
+
+    .donor-page .stat-card { padding: 16px; }
+    .donor-page .stat-value { font-size: 25px; }
+    .donor-page .stat-label { font-size: 12px; letter-spacing: 0; }
+}
+
+@media (max-width: 900px) {
+    .app-content.has-sidebar { grid-template-columns: minmax(0, 1fr); padding-top: 16px; }
     .main-content { padding: 20px; }
     .header { padding: 16px 20px; }
-    .tabs { padding: 16px 20px 0; overflow-x: auto; }
-    .top-stats, .analytics-summary { grid-template-columns: 1fr; }
-    .filter-bar { flex-wrap: wrap; }
-    .search-input { min-width: 100%; }
-    .chart-row { grid-template-columns: 1fr; row-gap: 8px; }
-    .chart-meta { text-align: left; }
-    .chat-layout { grid-template-columns: 1fr; }
+    .tabs {
+        position: static;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: min(100%, 420px);
+        margin-inline: auto;
+        gap: 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .tab { justify-content: center; border-inline-start: 0; border-bottom: 3px solid transparent; }
+    .tab.active { border-bottom-color: currentColor; }
+    .sidebar-filter-slot { display: none; }
+}
+
+@media (max-width: 700px) {
+    .filter-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+    .search-input { grid-column: 1 / -1; }
+    .filter-bar select { min-width: 0; }
+    .chat-layout { grid-template-columns: minmax(0, 1fr); }
+    .chat-main { height: clamp(380px, 72dvh, 600px); }
+    .summary-card, .chart-card { padding: 16px; }
 }
 
 @media (max-width: 520px) {
@@ -1004,6 +1134,23 @@ body.dark-theme .room-btn.active {
     .header-title h1 { font-size: 18px; }
     .header-actions { position: static; flex-shrink: 0; gap: 8px; }
     .settings-panel { top: calc(100% + 22px); }
+    .tab { padding-inline: 4px; font-size: 14px; }
+    .top-stats { gap: 8px; margin-bottom: 14px; }
+    .stat-card { padding: 12px 8px; text-align: center; }
+    .stat-value { font-size: 24px; }
+    .stat-label { font-size: 12px; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
+    .analytics-summary { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+    .filter-bar select { grid-column: 1 / -1; }
+    .donor-item { flex-direction: column; align-items: stretch; padding: 16px; }
+    .donor-actions { justify-content: flex-end; }
+    .donor-actions button { min-height: 40px; }
+    .login-card, .modal-content, .chat-sidebar, .chat-main { padding: 16px; }
+    .login-wrapper { padding: 12px 0; }
+    .modal-content h3 { margin-bottom: 16px; }
+    .modal-close { top: 12px; right: 12px; }
+    .chat-form { gap: 8px; }
+    .chat-form button { padding-inline: 10px; }
 }
 .donor-link {
     color: inherit;

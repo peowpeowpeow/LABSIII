@@ -119,6 +119,7 @@ function App() {
     const { t } = useLanguage();
     const [session, setSession] = useState(() => localStorage.getItem('token') ? 'checking' : 'anonymous');
     const [sessionCheck, setSessionCheck] = useState(0);
+    const [donorFiltersSlot, setDonorFiltersSlot] = useState(null);
     const isAuth = session === 'authenticated';
 
     useEffect(() => {
@@ -173,42 +174,46 @@ function App() {
                 </div>
             </header>
 
-            {isAuth && (
-                <nav className="tabs" aria-label={t('Разделы сайта')}>
-                    <NavLink className="tab" to="/catalog">{t('Доноры')}</NavLink>
-                    <NavLink className="tab" to="/dashboard">{t('Аналитика')}</NavLink>
-                    <NavLink className="tab" to="/chat">{t('Чат')}</NavLink>
-                </nav>
-            )}
-
-            <main className="main-content">
-                <Routes>
-                    <Route path="/" element={<Navigate to="/catalog" replace />} />
-                    <Route element={<PublicLayout />}>
-                        <Route path="/login" element={<LoginPage session={session} onLogin={() => setSession('authenticated')} />} />
-                        <Route path="/about" element={
-                            <section className="route-card">
-                                <h2>{t('О проекте')}</h2>
-                                <p>{t('Платформа помогает вести карточки доноров и учёт донаций. В разделе «Аналитика» можно посмотреть объёмы по группам крови, а в чате — общаться по центрам переливания.')}</p>
-                            </section>
-                        } />
-                        <Route path="*" element={
-                            <section className="route-card">
-                                <h2>{t('404 · Страница не найдена')}</h2>
-                                <Link to="/">{t('На главную')}</Link>
-                            </section>
-                        } />
-                    </Route>
-                    <Route element={<PrivateRoute session={session} retry={retrySession} />}>
-                        <Route path="/catalog">
-                            <Route index element={<DonorList />} />
-                            <Route path=":id" element={<DonorDetails />} />
+            <div className={isAuth ? 'app-content has-sidebar' : 'app-content'}>
+                {isAuth && (
+                    <div className="site-sidebar">
+                        <nav className="tabs" aria-label={t('Разделы сайта')}>
+                            <NavLink className="tab" to="/catalog">{t('Доноры')}</NavLink>
+                            <NavLink className="tab" to="/dashboard">{t('Аналитика')}</NavLink>
+                            <NavLink className="tab" to="/chat">{t('Чат')}</NavLink>
+                        </nav>
+                        <div className="sidebar-filter-slot" ref={setDonorFiltersSlot} />
+                    </div>
+                )}
+                <main className="main-content">
+                    <Routes>
+                        <Route path="/" element={<Navigate to="/catalog" replace />} />
+                        <Route element={<PublicLayout />}>
+                            <Route path="/login" element={<LoginPage session={session} onLogin={() => setSession('authenticated')} />} />
+                            <Route path="/about" element={
+                                <section className="route-card">
+                                    <h2>{t('О проекте')}</h2>
+                                    <p>{t('Платформа помогает вести карточки доноров и учёт донаций. В разделе «Аналитика» можно посмотреть объёмы по группам крови, а в чате — общаться по центрам переливания.')}</p>
+                                </section>
+                            } />
+                            <Route path="*" element={
+                                <section className="route-card">
+                                    <h2>{t('404 · Страница не найдена')}</h2>
+                                    <Link to="/">{t('На главную')}</Link>
+                                </section>
+                            } />
                         </Route>
-                        <Route path="/dashboard" element={<StatsPanel />} />
-                        <Route path="/chat" element={<Chat />} />
-                    </Route>
-                </Routes>
-            </main>
+                        <Route element={<PrivateRoute session={session} retry={retrySession} />}>
+                            <Route path="/catalog">
+                                <Route index element={<DonorList filtersSlot={donorFiltersSlot} />} />
+                                <Route path=":id" element={<DonorDetails />} />
+                            </Route>
+                            <Route path="/dashboard" element={<StatsPanel />} />
+                            <Route path="/chat" element={<Chat />} />
+                        </Route>
+                    </Routes>
+                </main>
+            </div>
 
             <footer className="footer">
                 <div className="footer-content">

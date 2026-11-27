@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
     addDonor, updateDonor, deleteDonor, getErrorMessage
@@ -24,7 +25,7 @@ const emptyForm = { fullName: '', bloodType: 'A+', phone: '', email: '', registr
 let nextPendingId = 0;
 const donorNameOrder = new Intl.Collator('ru');
 
-function DonorList() {
+function DonorList({ filtersSlot }) {
     const { visibleDonors: donors, loading, error, attempt } = useDonors();
     const dispatch = useDonorsDispatch();
     const { t } = useLanguage();
@@ -122,6 +123,11 @@ function DonorList() {
         setForm(emptyForm);
     };
 
+    const bloodTypeCounts = new Map();
+    for (const { bloodType } of donors) {
+        bloodTypeCounts.set(bloodType, (bloodTypeCounts.get(bloodType) ?? 0) + 1);
+    }
+
     const filteredDonors = donors
         .filter((d) => {
             const matchesFilter = filterType === 'all' || d.bloodType === filterType;
@@ -175,64 +181,84 @@ function DonorList() {
 
     return (
         <>
-            <div className="stats top-stats">
-                <div className="stat-card">
-                    <div className="stat-value">{donors.length}</div>
-                    <div className="stat-label">{t('Всего доноров')}</div>
-                </div>
-                <div className="stat-card">
-                    <div className="stat-value">{filteredDonors.length}</div>
-                    <div className="stat-label">{t('Показано')}</div>
-                </div>
-                <div className="stat-card">
-                    <div className="stat-value">{new Set(donors.map((d) => d.bloodType)).size}</div>
-                    <div className="stat-label">{t('Групп крови')}</div>
-                </div>
-            </div>
-
-            <div className="right-panel">
-                <div className="filter-bar">
-                    <input
-                        type="text"
-                        placeholder={t('Поиск по ФИО...')}
-                        className="search-input"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                    <select value={filterType} onChange={(e) => setFilterType(e.target.value)}>
-                        <option value="all">{t('Все группы')}</option>
-                        {bloodTypes.map((type) => <option key={type} value={type}>{t(bloodTypeLabels[type])}</option>)}
-                    </select>
-                    <button className="btn-export" onClick={exportToCSV}>{t('В CSV')}</button>
-                    <button className="btn-primary btn-add" onClick={openAddModal}>{t('+ Добавить')}</button>
-                </div>
-
-                {filteredDonors.length === 0 ? (
-                    <div className="empty-state">{t('Доноров не найдено')}</div>
-                ) : (
-                    <ul className="donor-list">
-                        {filteredDonors.map((donor) => (
-                            <li key={donor.id} className={`donor-item ${donor.pending ? 'pending' : ''}`}>
-                                <div className="donor-info">
-                                    <div className="donor-name">
-                                        {donor.pending ? donor.fullName : <Link className="donor-link" to={`/catalog/${donor.id}`}>{donor.fullName}</Link>}
-                                        {donor.pending && <span className="saving-badge">{t('Сохранение...')}</span>}
-                                    </div>
-                                    <div className="donor-details">
-                                        <span className="blood-badge">{donor.bloodType}</span>
-                                        <span>{donor.phone}</span>
-                                        {donor.email && <span>{donor.email}</span>}
-                                        {donor.registrationDate && <span>{t('Дата записи')}: {donor.registrationDate}</span>}
-                                    </div>
-                                </div>
-                                <div className="donor-actions">
-                                    <button className="btn-edit" disabled={donor.pending} onClick={() => handleEdit(donor)}>{t('Изменить')}</button>
-                                    <button className="btn-delete" disabled={donor.pending} onClick={() => handleDelete(donor.id)}>{t('Удалить')}</button>
-                                </div>
-                            </li>
+            {filtersSlot && createPortal(
+                <section className="sidebar-filters" aria-labelledby="sidebar-blood-types">
+                    <h2 id="sidebar-blood-types">{t('Группа крови')}</h2>
+                    <div className="sidebar-filter-grid">
+                        <button type="button" className="sidebar-filter-button sidebar-filter-all" aria-pressed={filterType === 'all'} onClick={() => setFilterType('all')}>
+                            <span>{t('Все группы')}</span>
+                            <span>{donors.length}</span>
+                        </button>
+                        {bloodTypes.map((type) => (
+                            <button key={type} type="button" className="sidebar-filter-button" aria-pressed={filterType === type} onClick={() => setFilterType(type)}>
+                                <span>{type}</span>
+                                <span>{bloodTypeCounts.get(type) ?? 0}</span>
+                            </button>
                         ))}
-                    </ul>
-                )}
+                    </div>
+                </section>,
+                filtersSlot
+            )}
+            <div className="donor-page">
+                <div className="stats top-stats">
+                    <div className="stat-card">
+                        <div className="stat-value">{donors.length}</div>
+                        <div className="stat-label">{t('Всего доноров')}</div>
+                    </div>
+                    <div className="stat-card">
+                        <div className="stat-value">{filteredDonors.length}</div>
+                        <div className="stat-label">{t('Показано')}</div>
+                    </div>
+                    <div className="stat-card">
+                        <div className="stat-value">{bloodTypeCounts.size}</div>
+                        <div className="stat-label">{t('Групп крови')}</div>
+                    </div>
+                </div>
+
+                <div className="right-panel">
+                    <div className="filter-bar">
+                        <input
+                            type="text"
+                            placeholder={t('Поиск по ФИО...')}
+                            className="search-input"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                        <select value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+                            <option value="all">{t('Все группы')}</option>
+                            {bloodTypes.map((type) => <option key={type} value={type}>{t(bloodTypeLabels[type])}</option>)}
+                        </select>
+                        <button className="btn-export" onClick={exportToCSV}>{t('В CSV')}</button>
+                        <button className="btn-primary btn-add" onClick={openAddModal}>{t('+ Добавить')}</button>
+                    </div>
+
+                    {filteredDonors.length === 0 ? (
+                        <div className="empty-state">{t('Доноров не найдено')}</div>
+                    ) : (
+                        <ul className="donor-list">
+                            {filteredDonors.map((donor) => (
+                                <li key={donor.id} className={`donor-item ${donor.pending ? 'pending' : ''}`}>
+                                    <div className="donor-info">
+                                        <div className="donor-name">
+                                            {donor.pending ? donor.fullName : <Link className="donor-link" to={`/catalog/${donor.id}`}>{donor.fullName}</Link>}
+                                            {donor.pending && <span className="saving-badge">{t('Сохранение...')}</span>}
+                                        </div>
+                                        <div className="donor-details">
+                                            <span className="blood-badge">{donor.bloodType}</span>
+                                            <span>{donor.phone}</span>
+                                            {donor.email && <span>{donor.email}</span>}
+                                            {donor.registrationDate && <span>{t('Дата записи')}: {donor.registrationDate}</span>}
+                                        </div>
+                                    </div>
+                                    <div className="donor-actions">
+                                        <button className="btn-edit" disabled={donor.pending} onClick={() => handleEdit(donor)}>{t('Изменить')}</button>
+                                        <button className="btn-delete" disabled={donor.pending} onClick={() => handleDelete(donor.id)}>{t('Удалить')}</button>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
             </div>
 
             {isModalOpen && (
