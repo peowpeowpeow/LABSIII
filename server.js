@@ -8,6 +8,7 @@ const { sequelize, User } = require('./models');
 const connectMongo = require('./mongo/db');
 const migrateDonors = require('./mongo/migrate-donors');
 const { authenticate } = require('./middleware/auth');
+const logRequest = require('./middleware/logger');
 const mongoose = require('mongoose');
 
 const authRoutes = require('./routes/auth');
@@ -17,6 +18,8 @@ const initSocket = require('./socket');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+app.use(logRequest);
 
 app.use(cors({
     origin: 'http://localhost:5173',
