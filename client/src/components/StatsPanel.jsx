@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { fetchMongoStats, fetchMongoDonors, addMongoDonation, getErrorMessage } from '../api';
+import { fetchMongoStats, fetchMongoDonors, fetchTransfusionCenters, addMongoDonation, getErrorMessage } from '../api';
 import { withRetry } from '../utils/retry';
 
 const MAX_RETRIES = 3;
@@ -32,7 +32,9 @@ function StatsPanel() {
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [mongoDonors, setMongoDonors] = useState([]);
-    const [donationData, setDonationData] = useState({ donorId: '', volumeMl: 450, center: 'РНПЦ трансфузиологии' });
+    const [centers, setCenters] = useState([]);
+    const [loadingOptions, setLoadingOptions] = useState(false);
+    const [donationData, setDonationData] = useState({ donorId: '', volumeMl: 450, center: '' });
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const loadStats = useCallback((signal) => {
@@ -61,20 +63,26 @@ function StatsPanel() {
 
     const openModal = async () => {
         setIsModalOpen(true);
+        setLoadingOptions(true);
         try {
-            const donors = await fetchMongoDonors();
+            const [donors, availableCenters] = await Promise.all([fetchMongoDonors(), fetchTransfusionCenters()]);
             setMongoDonors(donors);
-            if (donors.length > 0) {
-                setDonationData(prev => ({ ...prev, donorId: donors[0]._id }));
-            }
+            setCenters(availableCenters);
+            setDonationData(prev => ({
+                ...prev,
+                donorId: donors[0]?._id ?? '',
+                center: availableCenters.includes(prev.center) ? prev.center : ''
+            }));
         } catch (err) {
-            alert('Ошибка загрузки доноров из MongoDB');
+            alert('Не удалось загрузить доноров и центры: ' + getErrorMessage(err));
+        } finally {
+            setLoadingOptions(false);
         }
     };
 
     const handleAddDonation = async (e) => {
         e.preventDefault();
-        if (!donationData.donorId) return;
+        if (!donationData.donorId || !centers.includes(donationData.center)) return;
         setIsSubmitting(true);
         try {
             await addMongoDonation(donationData.donorId, {
@@ -203,15 +211,18 @@ function StatsPanel() {
                                 onChange={e => setDonationData({ ...donationData, volumeMl: e.target.value })}
                                 min="200" max="650" required 
                             />
-                            <input 
-                                type="text" 
-                                placeholder="Центр переливания" 
-                                value={donationData.center} 
+                            <select
+                                aria-label="Центр переливания"
+                                value={donationData.center}
                                 onChange={e => setDonationData({ ...donationData, center: e.target.value })}
-                                required 
-                            />
+                                disabled={loadingOptions}
+                                required
+                            >
+                                <option value="" disabled>{loadingOptions ? 'Загрузка центров…' : 'Выберите центр переливания'}</option>
+                                {centers.map(center => <option key={center} value={center}>{center}</option>)}
+                            </select>
                             <div className="modal-actions" style={{ marginTop: '10px' }}>
-                                <button type="submit" className="btn-primary" disabled={isSubmitting}>
+                                <button type="submit" className="btn-primary" disabled={isSubmitting || loadingOptions}>
                                     {isSubmitting ? 'Сохранение...' : 'Добавить'}
                                 </button>
                             </div>

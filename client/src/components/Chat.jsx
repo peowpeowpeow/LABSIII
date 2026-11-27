@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
 import '../App.css';
 
+const GENERAL_ROOM = 'Общий чат';
 const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const formatTime = (date) =>
@@ -10,7 +11,7 @@ const formatTime = (date) =>
 function Chat() {
     const [connected, setConnected] = useState(false);
     const [rooms, setRooms] = useState([]);
-    const [room, setRoom] = useState('Общий чат');
+    const [room, setRoom] = useState(GENERAL_ROOM);
     const [messages, setMessages] = useState([]);
     const [usersInRoom, setUsersInRoom] = useState([]);
     const [typingUsers, setTypingUsers] = useState([]);
@@ -19,6 +20,7 @@ function Chat() {
     const [error, setError] = useState(null);
     const [urgent, setUrgent] = useState({ bloodType: 'O-', center: '' });
 
+    const centersDialog = useRef(null);
     const socketRef = useRef(null);
     const roomRef = useRef(room);
     const typingTimer = useRef(null);
@@ -32,6 +34,7 @@ function Chat() {
         setRoom(name);
         setTypingUsers([]);
         socketRef.current.emit('join room', name, (res) => {
+            if (roomRef.current !== name) return;
             if (!res?.ok) return setError(res?.error || 'Не удалось войти в комнату');
             setMessages(res.history);
             setError(null);
@@ -118,6 +121,10 @@ function Chat() {
         });
     };
 
+    const centers = rooms.filter((name) => name !== GENERAL_ROOM);
+    const visibleRooms = rooms.includes(GENERAL_ROOM) ? [GENERAL_ROOM, ...centers.slice(0, 2)] : centers.slice(0, 2);
+    const otherCenters = centers.slice(2);
+
     return (
         <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
@@ -140,7 +147,7 @@ function Chat() {
             <div className="chat-layout">
                 <aside className="chat-sidebar">
                     <h3>Комнаты</h3>
-                    {rooms.map((name) => (
+                    {visibleRooms.map((name) => (
                         <button
                             key={name}
                             className={`room-btn ${name === room ? 'active' : ''}`}
@@ -150,6 +157,41 @@ function Chat() {
                             {name}
                         </button>
                     ))}
+
+                    {otherCenters.length > 0 && (
+                        <button
+                            type="button"
+                            className={`room-btn ${otherCenters.includes(room) ? 'active' : ''}`}
+                            disabled={!connected}
+                            onClick={() => centersDialog.current.showModal()}
+                        >
+                            Другие центры
+                        </button>
+                    )}
+                    <dialog ref={centersDialog} className="centers-dialog" aria-labelledby="centers-title">
+                        <div className="centers-dialog-header">
+                            <h3 id="centers-title">Выберите центр</h3>
+                            <button type="button" className="btn-secondary" onClick={() => centersDialog.current.close()}>
+                                Закрыть
+                            </button>
+                        </div>
+                        <div className="centers-dialog-list">
+                            {otherCenters.map((name) => (
+                                <button
+                                    key={name}
+                                    type="button"
+                                    className={`room-btn ${name === room ? 'active' : ''}`}
+                                    disabled={!connected}
+                                    onClick={() => {
+                                        centersDialog.current.close();
+                                        joinRoom(name);
+                                    }}
+                                >
+                                    {name}
+                                </button>
+                            ))}
+                        </div>
+                    </dialog>
 
                     <h3>В комнате ({usersInRoom.length})</h3>
                     <ul className="users-list">
@@ -164,11 +206,15 @@ function Chat() {
                         >
                             {BLOOD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                         </select>
-                        <input
-                            placeholder="Центр"
+                        <select
+                            aria-label="Центр срочного запроса"
                             value={urgent.center}
                             onChange={(e) => setUrgent({ ...urgent, center: e.target.value })}
-                        />
+                            required
+                        >
+                            <option value="" disabled>Выберите центр</option>
+                            {centers.map((name) => <option key={name} value={name}>{name}</option>)}
+                        </select>
                         <button type="submit" className="btn-delete" disabled={!connected}>
                             Отправить всем
                         </button>

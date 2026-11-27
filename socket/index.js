@@ -2,8 +2,9 @@ const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const Message = require('../mongo/models/Message');
+const centers = require('../config/transfusion-centers');
 
-const ROOMS = ['Общий чат', 'РНПЦ трансфузиологии', 'Гомельская ОСПК'];
+const ROOMS = ['Общий чат', ...centers];
 const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const MAX_LENGTH = 500;
 const RATE_LIMIT = { count: 5, perMs: 5000 };
@@ -108,7 +109,7 @@ function initSocket(server) {
             const bloodType = data?.bloodType;
             const center = typeof data?.center === 'string' ? data.center.trim() : '';
             if (!BLOOD_TYPES.includes(bloodType)) return ack?.({ ok: false, error: 'Неизвестная группа крови' });
-            if (!center) return ack?.({ ok: false, error: 'Укажите центр' });
+            if (!centers.includes(center)) return ack?.({ ok: false, error: 'Выберите центр переливания из списка' });
             io.emit('urgent request', { bloodType, center, author: email, createdAt: new Date() });
             ack?.({ ok: true });
         });

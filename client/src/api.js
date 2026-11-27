@@ -99,6 +99,11 @@ export async function fetchMongoDonors(signal) {
 }
 
 
+export async function fetchTransfusionCenters() {
+    const res = await api.get(`${MONGO_DONORS_URL}/centers`);
+    return res.data;
+}
+
 export async function addMongoDonation(donorId, donation) {
     const res = await api.post(`${MONGO_DONORS_URL}/${donorId}/donations`, donation);
     return res.data;

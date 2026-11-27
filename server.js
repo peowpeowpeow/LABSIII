@@ -51,7 +51,7 @@ app.use('/donors', (req, res, next) => {
     if (['GET', 'HEAD'].includes(req.method)) return next();
     authenticate(req, res, next);
 }, (req, res, next) => {
-    if (['POST', 'PUT'].includes(req.method)) {
+    if (['POST', 'PUT', 'PATCH'].includes(req.method) && /^\/(?:[^/]+\/?)?$/.test(req.path)) {
         const fields = ['fullName', 'bloodType', 'phone', 'email', 'registrationDate'];
         const body = req.body || {};
         req.body = Object.fromEntries(fields.filter((key) => Object.hasOwn(body, key))
@@ -65,6 +65,9 @@ app.use((req, res) => {
 });
 
 app.use((err, req, res, next) => {
+    if (err.type === 'entity.parse.failed') {
+        return res.status(400).json({ error: 'Некорректный JSON' });
+    }
     console.error(err.stack);
     res.status(500).json({ error: 'Внутренняя ошибка сервера' });
 });
