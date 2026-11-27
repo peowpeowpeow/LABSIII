@@ -26,7 +26,7 @@ api.interceptors.response.use(
     (response) => response,
     (error) => {
         const isLogin = error.config?.url === LOGIN_URL;
-        if (error.response?.status === 401 && !isLogin) {
+        if (!error.config?.signal?.aborted && error.response?.status === 401 && !isLogin) {
             localStorage.removeItem('token');
             window.dispatchEvent(new Event('logout'));
         }
@@ -63,6 +63,15 @@ export function logout() {
     localStorage.removeItem('token');
 }
 
+
+export async function checkSession(signal) {
+    await api.get('/auth/me', { signal });
+}
+
+export async function fetchDonor(id, signal) {
+    const res = await api.get(`${DONORS_URL}/${encodeURIComponent(id)}`, { signal });
+    return fromServer(res.data);
+}
 
 export async function fetchDonors(signal) {
     const res = await api.get(DONORS_URL, { signal });

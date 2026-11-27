@@ -95,6 +95,7 @@
 }
 
 .tab {
+    text-decoration: none;
     background: transparent;
     color: var(--text-muted);
     font-size: 15px;
@@ -871,4 +872,39 @@ body.dark-theme .room-btn.active {
     .chart-row { grid-template-columns: 1fr; row-gap: 8px; }
     .chart-meta { text-align: left; }
     .chat-layout { grid-template-columns: 1fr; }
+}
+.donor-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.donor-link:hover,
+.donor-link:focus-visible {
+    text-decoration: underline;
+}
+
+.route-card {
+    display: grid;
+    gap: 16px;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px;
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.route-card dl {
+    display: grid;
+    gap: 12px;
+}
+
+.route-card dt {
+    font-weight: 600;
+}
+
+.route-card dd {
+    margin: 0;
 }

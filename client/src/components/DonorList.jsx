@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import {
     fetchDonors, addDonor, updateDonor, deleteDonor, getErrorMessage
 } from '../api';
@@ -20,6 +21,7 @@ const bloodTypeLabels = {
 
 const emptyForm = { fullName: '', bloodType: 'A+', phone: '', email: '', registrationDate: new Date().toISOString().split('T')[0] };
 const MAX_RETRIES = 3;
+const donorNameOrder = new Intl.Collator('ru');
 
 function DonorList() {
     const [donors, setDonors] = useState([]);
@@ -153,11 +155,13 @@ function DonorList() {
         setForm(emptyForm);
     };
 
-    const filteredDonors = donors.filter((d) => {
-        const matchesFilter = filterType === 'all' || d.bloodType === filterType;
-        const matchesSearch = d.fullName.toLowerCase().includes(searchTerm.toLowerCase());
-        return matchesFilter && matchesSearch;
-    });
+    const filteredDonors = donors
+        .filter((d) => {
+            const matchesFilter = filterType === 'all' || d.bloodType === filterType;
+            const matchesSearch = d.fullName.toLowerCase().includes(searchTerm.toLowerCase());
+            return matchesFilter && matchesSearch;
+        })
+        .sort((a, b) => donorNameOrder.compare(a.fullName, b.fullName));
 
     const exportToCSV = () => {
         const headers = ['ID', 'ФИО', 'Группа крови', 'Телефон', 'Email', 'Дата записи'];
@@ -232,7 +236,6 @@ function DonorList() {
                         <option value="all">Все группы</option>
                         {bloodTypes.map((t) => <option key={t} value={t}>{bloodTypeLabels[t]}</option>)}
                     </select>
-                    <button className="btn-secondary" onClick={() => setReloadKey((k) => k + 1)}>Обновить</button>
                     <button className="btn-export" onClick={exportToCSV}>В CSV</button>
                     <button className="btn-primary btn-add" onClick={openAddModal}>+ Добавить</button>
                 </div>
@@ -245,7 +248,7 @@ function DonorList() {
                             <li key={donor.id} className={`donor-item ${donor.pending ? 'pending' : ''}`}>
                                 <div className="donor-info">
                                     <div className="donor-name">
-                                        {donor.fullName}
+                                        {donor.pending ? donor.fullName : <Link className="donor-link" to={`/catalog/${donor.id}`}>{donor.fullName}</Link>}
                                         {donor.pending && <span className="saving-badge">Сохранение...</span>}
                                     </div>
                                     <div className="donor-details">
