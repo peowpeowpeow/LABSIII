@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
-    fetchDonors, addDonor, updateDonor, deleteDonor, getErrorMessage
+    addDonor, updateDonor, deleteDonor, getErrorMessage
 } from '../api';
-import { withRetry } from '../utils/retry';
+import { useDonors, useDonorsDispatch, MAX_RETRIES } from '../context/DonorsContext';
+import { useLanguage } from '../context/SettingsContext';
 import Toast from './Toast';
 import '../App.css';
 
@@ -20,15 +21,13 @@ const bloodTypeLabels = {
 };
 
 const emptyForm = { fullName: '', bloodType: 'A+', phone: '', email: '', registrationDate: new Date().toISOString().split('T')[0] };
-const MAX_RETRIES = 3;
+let nextPendingId = 0;
 const donorNameOrder = new Intl.Collator('ru');
 
 function DonorList() {
-    const [donors, setDonors] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [attempt, setAttempt] = useState(1);
-    const [reloadKey, setReloadKey] = useState(0);
+    const { visibleDonors: donors, loading, error, attempt } = useDonors();
+    const dispatch = useDonorsDispatch();
+    const { t } = useLanguage();
 
     const [form, setForm] = useState(emptyForm);
     const [editingId, setEditingId] = useState(null);
@@ -41,73 +40,41 @@ function DonorList() {
     const showToast = (text, type = 'error') => setToast({ text, type, id: Date.now() });
     const closeToast = useCallback(() => setToast(null), []);
 
-    useEffect(() => {
-        const controller = new AbortController();
-        setLoading(true);
-        setError(null);
-
-        withRetry(() => fetchDonors(controller.signal), {
-            retries: MAX_RETRIES,
-            delay: 1000,
-            signal: controller.signal,
-            onAttempt: setAttempt
-        })
-            .then((data) => setDonors(data))
-            .catch((err) => {
-                if (!controller.signal.aborted) setError(getErrorMessage(err));
-            })
-            .finally(() => {
-                if (!controller.signal.aborted) setLoading(false);
-            });
-
-        return () => controller.abort();
-    }, [reloadKey]);
-
-    useEffect(() => {
-        document.title = `Доноров: ${donors.length}`;
-    }, [donors.length]);
-
     const handleAdd = async (data) => {
-        const tempId = Date.now();
-        setDonors((prev) => [...prev, { ...data, id: tempId, pending: true }]);
+        const id = `pending-${++nextPendingId}`;
+        dispatch({ type: 'CHANGE_STARTED', id, preview: { ...data, id, pending: true } });
         try {
-            const saved = await addDonor(data);
-            setDonors((prev) => prev.map((d) => (d.id === tempId ? saved : d)));
-            showToast('Донор добавлен', 'success');
+            const donor = await addDonor(data);
+            dispatch({ type: 'CHANGE_SAVED', id, donor });
+            showToast(t('Донор добавлен'), 'success');
         } catch (err) {
-            setDonors((prev) => prev.filter((d) => d.id !== tempId));
-            showToast(`Не удалось добавить: ${getErrorMessage(err)}`);
+            dispatch({ type: 'CHANGE_FAILED', id });
+            showToast(`${t('Не удалось добавить')}: ${getErrorMessage(err, t)}`);
         }
     };
 
     const handleUpdate = async (id, data) => {
-        const old = donors.find((d) => d.id === id);
-        setDonors((prev) => prev.map((d) => (d.id === id ? { ...d, ...data, pending: true } : d)));
+        dispatch({ type: 'CHANGE_STARTED', id, preview: { ...data, id, pending: true } });
         try {
-            const saved = await updateDonor(id, data);
-            setDonors((prev) => prev.map((d) => (d.id === id ? saved : d)));
-            showToast('Изменения сохранены', 'success');
+            const donor = await updateDonor(id, data);
+            dispatch({ type: 'CHANGE_SAVED', id, donor });
+            showToast(t('Изменения сохранены'), 'success');
         } catch (err) {
-            setDonors((prev) => prev.map((d) => (d.id === id ? old : d)));
-            showToast(`Не удалось сохранить: ${getErrorMessage(err)}`);
+            dispatch({ type: 'CHANGE_FAILED', id });
+            showToast(`${t('Не удалось сохранить')}: ${getErrorMessage(err, t)}`);
         }
     };
 
     const handleDelete = async (id) => {
-        if (!window.confirm('Удалить донора?')) return;
-        const index = donors.findIndex((d) => d.id === id);
-        const removed = donors[index];
-        setDonors((prev) => prev.filter((d) => d.id !== id));
+        if (!window.confirm(t('Удалить донора?'))) return;
+        dispatch({ type: 'CHANGE_STARTED', id, preview: null });
         try {
             await deleteDonor(id);
-            showToast('Донор удалён', 'success');
+            dispatch({ type: 'CHANGE_SAVED', id });
+            showToast(t('Донор удалён'), 'success');
         } catch (err) {
-            setDonors((prev) => {
-                const copy = [...prev];
-                copy.splice(index, 0, removed);
-                return copy;
-            });
-            showToast(`Не удалось удалить: ${getErrorMessage(err)}`);
+            dispatch({ type: 'CHANGE_FAILED', id });
+            showToast(`${t('Не удалось удалить')}: ${getErrorMessage(err, t)}`);
         }
     };
 
@@ -118,7 +85,7 @@ function DonorList() {
     const handleSubmit = (e) => {
         e.preventDefault();
         if (!form.fullName.trim() || !form.phone.trim()) {
-            showToast('Заполните ФИО и телефон');
+            showToast(t('Заполните ФИО и телефон'));
             return;
         }
         const data = { ...form };
@@ -164,7 +131,7 @@ function DonorList() {
         .sort((a, b) => donorNameOrder.compare(a.fullName, b.fullName));
 
     const exportToCSV = () => {
-        const headers = ['ID', 'ФИО', 'Группа крови', 'Телефон', 'Email', 'Дата записи'];
+        const headers = ['ID', 'ФИО', 'Группа крови', 'Телефон', 'Email', 'Дата записи'].map(t);
         const rows = filteredDonors.map(d => [
             d.id,
             d.fullName,
@@ -190,8 +157,8 @@ function DonorList() {
         return (
             <div className="loading">
                 <div className="spinner"></div>
-                <p>Загрузка данных...</p>
-                {attempt > 1 && <p className="retry-info">Сервер не отвечает. Попытка {attempt} из {MAX_RETRIES}</p>}
+                <p>{t('Загрузка данных...')}</p>
+                {attempt > 1 && <p className="retry-info">{t('Сервер не отвечает.')} {t('Попытка')} {attempt} {t('из')} {MAX_RETRIES}</p>}
             </div>
         );
     }
@@ -199,9 +166,9 @@ function DonorList() {
     if (error) {
         return (
             <div className="error-box">
-                <h3>Не удалось загрузить данные</h3>
-                <p>{error}</p>
-                <button className="btn-primary" onClick={() => setReloadKey((k) => k + 1)}>Повторить</button>
+                <h3>{t('Не удалось загрузить данные')}</h3>
+                <p>{getErrorMessage(error, t)}</p>
+                <button className="btn-primary" onClick={() => dispatch({ type: 'RETRY_LOAD' })}>{t('Повторить')}</button>
             </div>
         );
     }
@@ -211,15 +178,15 @@ function DonorList() {
             <div className="stats top-stats">
                 <div className="stat-card">
                     <div className="stat-value">{donors.length}</div>
-                    <div className="stat-label">Всего доноров</div>
+                    <div className="stat-label">{t('Всего доноров')}</div>
                 </div>
                 <div className="stat-card">
                     <div className="stat-value">{filteredDonors.length}</div>
-                    <div className="stat-label">Показано</div>
+                    <div className="stat-label">{t('Показано')}</div>
                 </div>
                 <div className="stat-card">
                     <div className="stat-value">{new Set(donors.map((d) => d.bloodType)).size}</div>
-                    <div className="stat-label">Групп крови</div>
+                    <div className="stat-label">{t('Групп крови')}</div>
                 </div>
             </div>
 
@@ -227,21 +194,21 @@ function DonorList() {
                 <div className="filter-bar">
                     <input
                         type="text"
-                        placeholder="Поиск по ФИО..."
+                        placeholder={t('Поиск по ФИО...')}
                         className="search-input"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                     <select value={filterType} onChange={(e) => setFilterType(e.target.value)}>
-                        <option value="all">Все группы</option>
-                        {bloodTypes.map((t) => <option key={t} value={t}>{bloodTypeLabels[t]}</option>)}
+                        <option value="all">{t('Все группы')}</option>
+                        {bloodTypes.map((type) => <option key={type} value={type}>{t(bloodTypeLabels[type])}</option>)}
                     </select>
-                    <button className="btn-export" onClick={exportToCSV}>В CSV</button>
-                    <button className="btn-primary btn-add" onClick={openAddModal}>+ Добавить</button>
+                    <button className="btn-export" onClick={exportToCSV}>{t('В CSV')}</button>
+                    <button className="btn-primary btn-add" onClick={openAddModal}>{t('+ Добавить')}</button>
                 </div>
 
                 {filteredDonors.length === 0 ? (
-                    <div className="empty-state">Доноров не найдено</div>
+                    <div className="empty-state">{t('Доноров не найдено')}</div>
                 ) : (
                     <ul className="donor-list">
                         {filteredDonors.map((donor) => (
@@ -249,18 +216,18 @@ function DonorList() {
                                 <div className="donor-info">
                                     <div className="donor-name">
                                         {donor.pending ? donor.fullName : <Link className="donor-link" to={`/catalog/${donor.id}`}>{donor.fullName}</Link>}
-                                        {donor.pending && <span className="saving-badge">Сохранение...</span>}
+                                        {donor.pending && <span className="saving-badge">{t('Сохранение...')}</span>}
                                     </div>
                                     <div className="donor-details">
                                         <span className="blood-badge">{donor.bloodType}</span>
                                         <span>{donor.phone}</span>
                                         {donor.email && <span>{donor.email}</span>}
-                                        {donor.registrationDate && <span>Дата записи: {donor.registrationDate}</span>}
+                                        {donor.registrationDate && <span>{t('Дата записи')}: {donor.registrationDate}</span>}
                                     </div>
                                 </div>
                                 <div className="donor-actions">
-                                    <button className="btn-edit" disabled={donor.pending} onClick={() => handleEdit(donor)}>Изменить</button>
-                                    <button className="btn-delete" disabled={donor.pending} onClick={() => handleDelete(donor.id)}>Удалить</button>
+                                    <button className="btn-edit" disabled={donor.pending} onClick={() => handleEdit(donor)}>{t('Изменить')}</button>
+                                    <button className="btn-delete" disabled={donor.pending} onClick={() => handleDelete(donor.id)}>{t('Удалить')}</button>
                                 </div>
                             </li>
                         ))}
@@ -271,27 +238,27 @@ function DonorList() {
             {isModalOpen && (
                 <div className="modal-overlay" onClick={closeModal}>
                     <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                        <button className="modal-close" onClick={closeModal}>Закрыть</button>
-                        <h3>{editingId ? 'Редактировать донора' : 'Добавить донора'}</h3>
+                        <button className="modal-close" onClick={closeModal}>{t('Закрыть')}</button>
+                        <h3>{t(editingId ? 'Редактировать донора' : 'Добавить донора')}</h3>
                         <form onSubmit={handleSubmit}>
                             <div className="modal-form-grid">
-                                <input name="fullName" type="text" placeholder="ФИО" value={form.fullName} onChange={handleChange} />
+                                <input name="fullName" type="text" placeholder={t('ФИО')} value={form.fullName} onChange={handleChange} />
                                 <select name="bloodType" value={form.bloodType} onChange={handleChange}>
-                                    {bloodTypes.map((t) => <option key={t} value={t}>{bloodTypeLabels[t]}</option>)}
+                                    {bloodTypes.map((type) => <option key={type} value={type}>{t(bloodTypeLabels[type])}</option>)}
                                 </select>
-                                <input name="phone" type="text" placeholder="Телефон" value={form.phone} onChange={handleChange} />
+                                <input name="phone" type="text" placeholder={t('Телефон')} value={form.phone} onChange={handleChange} />
                                 <input name="email" type="email" placeholder="Email" value={form.email} onChange={handleChange} />
                                 <input 
                                     name="registrationDate" 
                                     type="date" 
                                     value={form.registrationDate} 
                                     onChange={handleChange} 
-                                    title="Дата регистрации"
+                                    title={t('Дата регистрации')}
                                 />
                             </div>
                             <div className="modal-actions">
                                 <button type="submit" className="btn-primary">
-                                    {editingId ? 'Сохранить' : 'Добавить'}
+                                    {t(editingId ? 'Сохранить' : 'Добавить')}
                                 </button>
                             </div>
                         </form>

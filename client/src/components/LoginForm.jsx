@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { login, getErrorMessage } from '../api';
+import { useLanguage } from '../context/SettingsContext';
 import '../App.css';
 
 function LoginForm({ onLogin }) {
+    const { t } = useLanguage();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [rememberMe, setRememberMe] = useState(false);
@@ -35,7 +37,7 @@ function LoginForm({ onLogin }) {
             }
             onLogin();
         } catch (err) {
-            setError(err.response?.data?.error || getErrorMessage(err));
+            setError(err);
         } finally {
             setLoading(false);
         }
@@ -44,7 +46,7 @@ function LoginForm({ onLogin }) {
     return (
         <div className="login-wrapper">
             <form className="login-card" onSubmit={handleSubmit}>
-                <h3>Вход в систему</h3>
+                <h3>{t('Вход в систему')}</h3>
                 
                 <input
                     type="email"
@@ -55,7 +57,7 @@ function LoginForm({ onLogin }) {
                 />
                 <input
                     type="password"
-                    placeholder="Пароль"
+                    placeholder={t('Пароль')}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -67,13 +69,13 @@ function LoginForm({ onLogin }) {
                         checked={rememberMe}
                         onChange={(e) => setRememberMe(e.target.checked)} 
                     />
-                    Запомнить меня
+                    {t('Запомнить меня')}
                 </label>
 
-                {error && <div className="form-error">{error}</div>}
+                {error && <div className="form-error">{error.response?.data?.error ? t(error.response.data.error) : getErrorMessage(error, t)}</div>}
                 
                 <button type="submit" className="btn-primary" disabled={loading}>
-                    {loading ? 'Вход...' : 'Войти'}
+                    {t(loading ? 'Вход...' : 'Войти')}
                 </button>
             </form>
         </div>

@@ -1,14 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
+import { useLanguage } from '../context/SettingsContext';
 import '../App.css';
 
 const GENERAL_ROOM = 'Общий чат';
 const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
-const formatTime = (date) =>
-    new Date(date).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const formatTime = (date, locale) =>
+    new Date(date).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
 function Chat() {
+    const { locale, t } = useLanguage();
     const [connected, setConnected] = useState(false);
     const [rooms, setRooms] = useState([]);
     const [room, setRoom] = useState(GENERAL_ROOM);
@@ -58,7 +60,7 @@ function Chat() {
         });
 
         socket.on('connect_error', (err) => {
-            setError(`Ошибка подключения: ${err.message}`);
+            setError({ connection: err.message });
             if (err.message === 'Недействительный токен') {
                 localStorage.removeItem('token');
                 window.dispatchEvent(new Event('logout'));
@@ -129,24 +131,24 @@ function Chat() {
         <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <div>
-                    <h2 style={{ margin: 0, fontSize: '20px', color: 'var(--text-main)', fontWeight: 600 }}>Чат доноров</h2>
+                    <h2 style={{ margin: 0, fontSize: '20px', color: 'var(--text-main)', fontWeight: 600 }}>{t('Чат доноров')}</h2>
                     <p style={{ color: 'var(--text-muted)', marginTop: '4px' }}>
                         <span className={`status-dot ${connected ? 'online' : 'offline'}`}></span>
-                        {connected ? 'В сети' : 'Нет соединения'}
+                        {t(connected ? 'В сети' : 'Нет соединения')}
                     </p>
                 </div>
             </div>
 
             {alerts.map((a, i) => (
                 <div key={i} className="urgent-alert">
-                    Срочно нужна кровь <b>{a.bloodType}</b> — {a.center}
-                    <span className="alert-meta"> ({a.author}, {formatTime(a.createdAt)})</span>
+                    {t('Срочно нужна кровь')} <b>{a.bloodType}</b> — {a.center}
+                    <span className="alert-meta"> ({a.author}, {formatTime(a.createdAt, locale)})</span>
                 </div>
             ))}
 
             <div className="chat-layout">
                 <aside className="chat-sidebar">
-                    <h3>Комнаты</h3>
+                    <h3>{t('Комнаты')}</h3>
                     {visibleRooms.map((name) => (
                         <button
                             key={name}
@@ -154,7 +156,7 @@ function Chat() {
                             onClick={() => joinRoom(name)}
                             disabled={!connected}
                         >
-                            {name}
+                            {t(name)}
                         </button>
                     ))}
 
@@ -165,14 +167,14 @@ function Chat() {
                             disabled={!connected}
                             onClick={() => centersDialog.current.showModal()}
                         >
-                            Другие центры
+                            {t('Другие центры')}
                         </button>
                     )}
                     <dialog ref={centersDialog} className="centers-dialog" aria-labelledby="centers-title">
                         <div className="centers-dialog-header">
-                            <h3 id="centers-title">Выберите центр</h3>
+                            <h3 id="centers-title">{t('Выберите центр')}</h3>
                             <button type="button" className="btn-secondary" onClick={() => centersDialog.current.close()}>
-                                Закрыть
+                                {t('Закрыть')}
                             </button>
                         </div>
                         <div className="centers-dialog-list">
@@ -193,12 +195,12 @@ function Chat() {
                         </div>
                     </dialog>
 
-                    <h3>В комнате ({usersInRoom.length})</h3>
+                    <h3>{t('В комнате')} ({usersInRoom.length})</h3>
                     <ul className="users-list">
                         {usersInRoom.map((u) => <li key={u}>{u}</li>)}
                     </ul>
 
-                    <h3>Срочный запрос</h3>
+                    <h3>{t('Срочный запрос')}</h3>
                     <form className="urgent-form" onSubmit={sendUrgent} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         <select
                             value={urgent.bloodType}
@@ -207,24 +209,24 @@ function Chat() {
                             {BLOOD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                         </select>
                         <select
-                            aria-label="Центр срочного запроса"
+                            aria-label={t('Центр срочного запроса')}
                             value={urgent.center}
                             onChange={(e) => setUrgent({ ...urgent, center: e.target.value })}
                             required
                         >
-                            <option value="" disabled>Выберите центр</option>
+                            <option value="" disabled>{t('Выберите центр')}</option>
                             {centers.map((name) => <option key={name} value={name}>{name}</option>)}
                         </select>
                         <button type="submit" className="btn-delete" disabled={!connected}>
-                            Отправить всем
+                            {t('Отправить всем')}
                         </button>
                     </form>
                 </aside>
 
                 <section className="chat-main">
-                    <div className="chat-room-title">{room}</div>
+                    <div className="chat-room-title">{t(room)}</div>
                     <div className="chat-messages">
-                        {messages.length === 0 && <div className="chat-empty">Сообщений пока нет</div>}
+                        {messages.length === 0 && <div className="chat-empty">{t('Сообщений пока нет')}</div>}
                         {messages.map((m, i) => m.system ? (
                             <div key={i} className="msg-system">{m.text}</div>
                         ) : (
@@ -247,7 +249,7 @@ function Chat() {
                                         </div>
                                         <b>{m.author}</b>
                                     </div>
-                                    <span>{formatTime(m.createdAt)}</span>
+                                    <span>{formatTime(m.createdAt, locale)}</span>
                                 </div>
                                 <div className="msg-text">{m.text}</div>
                             </div>
@@ -256,21 +258,21 @@ function Chat() {
                     </div>
 
                     <div className="typing">
-                        {typingUsers.length > 0 && `${typingUsers.join(', ')} печатает...`}
+                        {typingUsers.length > 0 && `${typingUsers.join(', ')} ${t('печатает...')}`}
                     </div>
 
-                    {error && <div className="form-error">{error}</div>}
+                    {error && <div className="form-error">{typeof error === 'string' ? t(error) : `${t('Ошибка подключения')}: ${t(error.connection)}`}</div>}
 
                     <form className="chat-form" onSubmit={sendMessage}>
                         <input
                             value={text}
                             onChange={handleInput}
-                            placeholder="Сообщение..."
+                            placeholder={t('Сообщение...')}
                             maxLength={500}
                             disabled={!connected}
                         />
                         <button type="submit" className="btn-primary" disabled={!connected}>
-                            Отправить
+                            {t('Отправить')}
                         </button>
                     </form>
                 </section>

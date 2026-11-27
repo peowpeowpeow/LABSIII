@@ -119,15 +119,15 @@ export async function addMongoDonation(donorId, donation) {
 }
 
 
-export function getErrorMessage(err) {
-    if (axios.isCancel(err)) return 'Запрос отменён';
-    if (err.code === 'ECONNABORTED') return 'Сервер не ответил вовремя';
-    if (!err.response) return 'Сервер недоступен. Проверьте, что он запущен';
+export function getErrorMessage(err, t = (text) => text) {
+    if (axios.isCancel(err)) return t('Запрос отменён');
+    if (err.code === 'ECONNABORTED') return t('Сервер не ответил вовремя');
+    if (!err.response) return t('Сервер недоступен. Проверьте, что он запущен');
 
     const { status, data } = err.response;
-    if (status === 401) return 'Нужно войти в систему';
-    if (status === 403) return 'Нет прав на это действие';
-    if (status >= 500) return `Ошибка сервера (${status})`;
+    if (status === 401) return t('Нужно войти в систему');
+    if (status === 403) return t('Нет прав на это действие');
+    if (status >= 500) return `${t('Ошибка сервера')} (${status})`;
     
-    return data?.error || `Ошибка ${status}`;
+    return data?.error ? t(data.error) : `${t('Ошибка')} ${status}`;
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import DonorList from './components/DonorList';
 import DonorDetails from './components/DonorDetails';
@@ -7,31 +7,106 @@ import Chat from './components/Chat';
 import StatsPanel from './components/StatsPanel';
 import Profile from './components/Profile';
 import { checkSession, logout } from './api';
+import { DonorsProvider } from './context/DonorsContext';
+import { useLanguage, useTheme } from './context/SettingsContext';
 import './App.css';
 
+function HeaderSettings() {
+    const { theme, toggleTheme } = useTheme();
+    const { language, setLanguage, t } = useLanguage();
+    const [isOpen, setIsOpen] = useState(false);
+    const settingsRef = useRef(null);
+    const buttonRef = useRef(null);
+
+    useEffect(() => {
+        if (!isOpen) return;
+
+        const closeOnOutsideClick = (event) => {
+            if (!settingsRef.current?.contains(event.target)) setIsOpen(false);
+        };
+        document.addEventListener('pointerdown', closeOnOutsideClick);
+        return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+    }, [isOpen]);
+
+    const handleKeyDown = (event) => {
+        if (event.key === 'Escape' && isOpen) {
+            setIsOpen(false);
+            buttonRef.current?.focus();
+        }
+    };
+
+    return (
+        <div className="header-settings" ref={settingsRef} onKeyDown={handleKeyDown} onBlur={(event) => {
+            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+        }}>
+            <button
+                type="button"
+                className="settings-toggle"
+                ref={buttonRef}
+                aria-label={t('Настройки')}
+                title={t('Настройки')}
+                aria-expanded={isOpen}
+                aria-controls="header-settings"
+                onClick={() => setIsOpen((open) => !open)}
+            >
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                    <polygon points="9.5,3 14.5,3 15,5.6 16.4,6.4 18.9,5.5 21.4,9.8 19.4,11.5 19.4,12.5 21.4,14.2 18.9,18.5 16.4,17.6 15,18.4 14.5,21 9.5,21 9,18.4 7.6,17.6 5.1,18.5 2.6,14.2 4.6,12.5 4.6,11.5 2.6,9.8 5.1,5.5 7.6,6.4 9,5.6" />
+                    <circle cx="12" cy="12" r="3.2" />
+                </svg>
+            </button>
+            <div className="settings-panel" id="header-settings" hidden={!isOpen}>
+                <div className="settings-heading">{t('Настройки')}</div>
+                <label className="settings-row">
+                    <span>{t('Темная тема')}</span>
+                    <input className="settings-switch" type="checkbox" role="switch" checked={theme === 'dark'} onChange={toggleTheme} />
+                </label>
+                <div className="settings-row">
+                    <span>{t('Язык интерфейса')}</span>
+                    <div className="settings-languages" role="group" aria-label={t('Язык интерфейса')}>
+                        <button type="button" aria-pressed={language === 'ru'} onClick={() => setLanguage('ru')}>RU</button>
+                        <button type="button" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function PublicLayout() {
+    const { t } = useLanguage();
+
+    useEffect(() => {
+        document.title = t('Платформа донорства крови');
+    }, [t]);
+
+    return <Outlet />;
+}
+
 function PrivateRoute({ session, retry }) {
+    const { t } = useLanguage();
     const location = useLocation();
 
-    if (session === 'checking') return <p className="empty-state" role="status">Проверяем вход…</p>;
+    if (session === 'checking') return <p className="empty-state" role="status">{t('Проверяем вход…')}</p>;
     if (session === 'unavailable') {
         return (
             <div className="error-box">
-                <p role="alert">Не удалось проверить вход.</p>
-                <button className="btn-primary" onClick={retry}>Повторить</button>
+                <p role="alert">{t('Не удалось проверить вход.')}</p>
+                <button className="btn-primary" onClick={retry}>{t('Повторить')}</button>
             </div>
         );
     }
     return session === 'authenticated'
-        ? <Outlet />
+        ? <DonorsProvider><Outlet /></DonorsProvider>
         : <Navigate to="/login" replace state={{ from: location }} />;
 }
 
 function LoginPage({ session, onLogin }) {
+    const { t } = useLanguage();
     const navigate = useNavigate();
     const { state } = useLocation();
     const target = state?.from || '/dashboard';
 
-    if (session === 'checking') return <p className="empty-state" role="status">Проверяем вход…</p>;
+    if (session === 'checking') return <p className="empty-state" role="status">{t('Проверяем вход…')}</p>;
     if (session === 'authenticated') return <Navigate to={target} replace />;
 
     return <LoginForm onLogin={() => {
@@ -41,25 +116,10 @@ function LoginPage({ session, onLogin }) {
 }
 
 function App() {
+    const { t } = useLanguage();
     const [session, setSession] = useState(() => localStorage.getItem('token') ? 'checking' : 'anonymous');
     const [sessionCheck, setSessionCheck] = useState(0);
     const isAuth = session === 'authenticated';
-
-    const [theme, setTheme] = useState(() => {
-        const savedTheme = localStorage.getItem('theme');
-        if (savedTheme) return savedTheme;
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        return prefersDark ? 'dark' : 'light';
-    });
-
-    useEffect(() => {
-        if (theme === 'dark') {
-            document.body.classList.add('dark-theme');
-        } else {
-            document.body.classList.remove('dark-theme');
-        }
-        localStorage.setItem('theme', theme);
-    }, [theme]);
 
     useEffect(() => {
         const handler = () => setSession('anonymous');
@@ -98,45 +158,47 @@ function App() {
         setSession('anonymous');
     };
 
-    const toggleTheme = () => {
-        setTheme(prev => prev === 'light' ? 'dark' : 'light');
-    };
-
     return (
         <div className="app-wrapper">
             <header className="header">
                 <div className="header-content">
                     <div className="header-title">
-                        <h1>Платформа донорства крови</h1>
-                        <p>Управление базой доноров</p>
+                        <h1>{t('Платформа донорства крови')}</h1>
+                        <p>{t('Управление базой доноров')}</p>
                     </div>
-                    <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <button className="theme-toggle" onClick={toggleTheme} title="Сменить тему">
-                            {theme === 'light' ? 'Темная тема' : 'Светлая тема'}
-                        </button>
+                    <div className="header-actions">
+                        <HeaderSettings />
                         {isAuth && <Profile onLogout={handleLogout} />}
                     </div>
                 </div>
             </header>
 
             {isAuth && (
-                <nav className="tabs" aria-label="Разделы сайта">
-                    <NavLink className="tab" to="/catalog">Доноры</NavLink>
-                    <NavLink className="tab" to="/dashboard">Аналитика</NavLink>
-                    <NavLink className="tab" to="/chat">Чат</NavLink>
+                <nav className="tabs" aria-label={t('Разделы сайта')}>
+                    <NavLink className="tab" to="/catalog">{t('Доноры')}</NavLink>
+                    <NavLink className="tab" to="/dashboard">{t('Аналитика')}</NavLink>
+                    <NavLink className="tab" to="/chat">{t('Чат')}</NavLink>
                 </nav>
             )}
 
             <main className="main-content">
                 <Routes>
                     <Route path="/" element={<Navigate to="/catalog" replace />} />
-                    <Route path="/login" element={<LoginPage session={session} onLogin={() => setSession('authenticated')} />} />
-                    <Route path="/about" element={
-                        <section className="route-card">
-                            <h2>О проекте</h2>
-                            <p>Платформа помогает вести карточки доноров и учёт донаций. В разделе «Аналитика» можно посмотреть объёмы по группам крови, а в чате — общаться по центрам переливания.</p>
-                        </section>
-                    } />
+                    <Route element={<PublicLayout />}>
+                        <Route path="/login" element={<LoginPage session={session} onLogin={() => setSession('authenticated')} />} />
+                        <Route path="/about" element={
+                            <section className="route-card">
+                                <h2>{t('О проекте')}</h2>
+                                <p>{t('Платформа помогает вести карточки доноров и учёт донаций. В разделе «Аналитика» можно посмотреть объёмы по группам крови, а в чате — общаться по центрам переливания.')}</p>
+                            </section>
+                        } />
+                        <Route path="*" element={
+                            <section className="route-card">
+                                <h2>{t('404 · Страница не найдена')}</h2>
+                                <Link to="/">{t('На главную')}</Link>
+                            </section>
+                        } />
+                    </Route>
                     <Route element={<PrivateRoute session={session} retry={retrySession} />}>
                         <Route path="/catalog">
                             <Route index element={<DonorList />} />
@@ -145,21 +207,15 @@ function App() {
                         <Route path="/dashboard" element={<StatsPanel />} />
                         <Route path="/chat" element={<Chat />} />
                     </Route>
-                    <Route path="*" element={
-                        <section className="route-card">
-                            <h2>404 · Страница не найдена</h2>
-                            <Link to="/">На главную</Link>
-                        </section>
-                    } />
                 </Routes>
             </main>
 
             <footer className="footer">
                 <div className="footer-content">
-                    <p>© {new Date().getFullYear()} Платформа донорства крови</p>
-                    <p>Разработал: <span className="author">Двораковский Д. А.</span></p>
-                    <p>Почта: <a href="mailto:mryangest@gmail.com" className="email">mryangest@gmail.com</a></p>
-                    <Link className="email" to="/about">О проекте</Link>
+                    <p>© {new Date().getFullYear()} {t('Платформа донорства крови')}</p>
+                    <p>{t('Разработал')}: <span className="author">Двораковский Д. А.</span></p>
+                    <p>{t('Почта')}: <a href="mailto:mryangest@gmail.com" className="email">mryangest@gmail.com</a></p>
+                    <Link className="email" to="/about">{t('О проекте')}</Link>
                     <div className="tech-stack">
                         <span className="tech-badge">React</span>
                         <span className="tech-badge">Node.js</span>

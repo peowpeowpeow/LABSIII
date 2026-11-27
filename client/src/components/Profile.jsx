@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
+import { useLanguage } from '../context/SettingsContext';
 
 const AVATAR_COLORS = ['#d32f2f', '#3498db', '#27ae60', '#f39c12', '#8e44ad', '#e67e22'];
 
 function Profile({ onLogout }) {
+    const { t } = useLanguage();
     const [isOpen, setIsOpen] = useState(false);
     const [userName, setUserName] = useState('');
     const [userEmail, setUserEmail] = useState('');
@@ -54,7 +56,7 @@ function Profile({ onLogout }) {
                     fontWeight: 'bold', fontSize: '16px', border: '2px solid white',
                     boxShadow: '0 2px 8px rgba(0,0,0,0.2)', cursor: 'pointer'
                 }}
-                title="Профиль"
+                title={t('Профиль')}
             >
                 {initial}
             </button>
@@ -68,12 +70,12 @@ function Profile({ onLogout }) {
                     color: 'var(--text-main)', display: 'flex', flexDirection: 'column', gap: '12px'
                 }}>
                     <div style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
-                        <div style={{ fontWeight: '600', fontSize: '16px' }}>{userName}</div>
-                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{userEmail}</div>
+                        <div style={{ fontWeight: '600', fontSize: '16px' }}>{userName === 'Пользователь' ? t('Пользователь') : userName}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{userEmail === 'Пользователь' ? t('Пользователь') : userEmail}</div>
                     </div>
                     
                     <div>
-                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>Цвет аватара</div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>{t('Цвет аватара')}</div>
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                             {AVATAR_COLORS.map(color => (
                                 <div 
@@ -97,7 +99,7 @@ function Profile({ onLogout }) {
                             fontWeight: '600', cursor: 'pointer', width: '100%'
                         }}
                     >
-                        Выйти
+                        {t('Выйти')}
                     </button>
                 </div>
             )}
