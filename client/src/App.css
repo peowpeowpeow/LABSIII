@@ -43,7 +43,7 @@
 }
 
 .header-content {
-    max-width: 1400px;
+    max-width: 1520px;
     margin: 0 auto;
     display: flex;
     justify-content: center;
@@ -838,24 +838,6 @@
 
 .footer .email:hover {
     text-decoration: underline;
-}
-
-.footer .tech-stack {
-    display: flex;
-    gap: 8px;
-    margin-top: 4px;
-    font-size: 12px;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-.footer .tech-badge {
-    background: #334155;
-    padding: 4px 10px;
-    border-radius: 6px;
-    border: 1px solid #475569;
-    font-weight: 500;
-    color: #cbd5e1;
 }
 
 .status-dot {

@@ -206,7 +206,10 @@ function App() {
                             <Route path="/about" element={
                                 <section className="route-card">
                                     <h2>{t('О проекте')}</h2>
-                                    <p>{t('Платформа помогает вести карточки доноров и учёт донаций. В разделе «Аналитика» можно посмотреть объёмы по группам крови, а в чате — общаться по центрам переливания.')}</p>
+                                    <p>{t('Платформа донорства крови — учебный веб-проект для ведения карточек доноров, записи на сдачу крови и учёта донаций.')}</p>
+                                    <p>{t('Пользователь может создать и редактировать свою карточку, указать центр, дату и планируемый объём сдачи. Администратор управляет карточками и подтверждает донации; после подтверждения они появляются в истории и аналитике.')}</p>
+                                    <p>{t('Каталог позволяет находить доноров, аналитика показывает завершённые донации по группам крови, месяцам и центрам. Для общения есть чат, а уведомления о событиях собираются в колокольчике.')}</p>
+                                    <p>{t('Учётные записи хранятся в PostgreSQL, карточки доноров, донации и сообщения чата — в MongoDB.')}</p>
                                 </section>
                             } />
                             <Route path="*" element={
@@ -235,13 +238,6 @@ function App() {
                     <p>{t('Разработал')}: <span className="author">Двораковский Д. А.</span></p>
                     <p>{t('Почта')}: <a href="mailto:mryangest@gmail.com" className="email">mryangest@gmail.com</a></p>
                     <Link className="email" to="/about">{t('О проекте')}</Link>
-                    <div className="tech-stack">
-                        <span className="tech-badge">React</span>
-                        <span className="tech-badge">Node.js</span>
-                        <span className="tech-badge">PostgreSQL</span>
-                        <span className="tech-badge">MongoDB</span>
-                        <span className="tech-badge">Socket.IO</span>
-                    </div>
                 </div>
             </footer>
         </div>

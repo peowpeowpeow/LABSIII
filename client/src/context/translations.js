@@ -47,8 +47,14 @@ export const english = {
     'completed': 'Completed',
     'cancelled': 'Cancelled',
     'О проекте': 'About',
-    'Платформа помогает вести карточки доноров и учёт донаций. В разделе «Аналитика» можно посмотреть объёмы по группам крови, а в чате — общаться по центрам переливания.':
-        'Manage donor records and donations, view blood group totals in Analytics, and talk to other donors in chat rooms for transfusion centres.',
+    'Платформа донорства крови — учебный веб-проект для ведения карточек доноров, записи на сдачу крови и учёта донаций.':
+        'The Blood Donation Platform is an educational web project for managing donor profiles, appointments, and donations.',
+    'Пользователь может создать и редактировать свою карточку, указать центр, дату и планируемый объём сдачи. Администратор управляет карточками и подтверждает донации; после подтверждения они появляются в истории и аналитике.':
+        'Users can create and edit their own profile, choose a centre and date, and enter a planned donation volume. Administrators manage profiles and confirm donations; confirmed donations appear in history and analytics.',
+    'Каталог позволяет находить доноров, аналитика показывает завершённые донации по группам крови, месяцам и центрам. Для общения есть чат, а уведомления о событиях собираются в колокольчике.':
+        'The catalogue helps find donors, while analytics shows completed donations by blood group, month, and centre. Chat supports communication, and the notification bell collects updates.',
+    'Учётные записи хранятся в PostgreSQL, карточки доноров, донации и сообщения чата — в MongoDB.':
+        'Accounts are stored in PostgreSQL; donor profiles, donations, and chat messages are stored in MongoDB.',
     '404 · Страница не найдена': '404 · Page not found',
     'На главную': 'Home',
     'Разработал': 'Developed by',
