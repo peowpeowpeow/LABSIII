@@ -94,7 +94,7 @@ function Profile({ onLogout }) {
                     <button 
                         onClick={onLogout}
                         style={{
-                            marginTop: '8px', background: '#fee2e2', color: '#b91c1c',
+                            marginTop: '8px', background: 'var(--danger-bg)', color: 'var(--danger-text)',
                             padding: '8px', border: 'none', borderRadius: '6px',
                             fontWeight: '600', cursor: 'pointer', width: '100%'
                         }}

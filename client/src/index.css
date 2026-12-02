@@ -2,10 +2,10 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
 :root {
+    color-scheme: light;
     --bg-main: #f4f7f9;
     --bg-card: #ffffff;
     --text-main: #1e293b;
@@ -15,9 +15,13 @@
     --accent-gradient: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%);
     --accent-hover: #b71c1c;
     --accent-light: rgba(211, 47, 47, 0.08);
+    --accent-text: #b71c1c;
+    --danger-bg: #fee2e2;
+    --danger-text: #b91c1c;
 }
 
-body.dark-theme {
+:root[data-theme="dark"] {
+    color-scheme: dark;
     --bg-main: #12161a;
     --bg-card: #1c2228;
     --text-main: #f1f5f9;
@@ -27,7 +31,10 @@ body.dark-theme {
     --accent-gradient: linear-gradient(135deg, #b71c1c 0%, #7f0000 100%);
     --accent-hover: #d32f2f;
     --accent-light: rgba(183, 28, 28, 0.15);
-  }
+    --accent-text: #f87171;
+    --danger-bg: rgba(185, 28, 28, 0.2);
+    --danger-text: #fca5a5;
+}
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -45,7 +52,7 @@ button {
     padding: 10px 16px;
     font-size: 14px;
     font-weight: 500;
-    transition: all 0.2s ease;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 input, select, textarea {

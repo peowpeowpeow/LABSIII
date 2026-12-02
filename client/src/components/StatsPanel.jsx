@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { fetchMongoStats, fetchMongoDonors, fetchTransfusionCenters, addMongoDonation, getErrorMessage } from '../api';
+import { fetchMongoStats, fetchDonationTrends, getErrorMessage } from '../api';
 import { withRetry } from '../utils/retry';
 import { useLanguage } from '../context/SettingsContext';
 
@@ -32,12 +32,7 @@ function StatsPanel() {
     const [attempt, setAttempt] = useState(1);
     const [reloadKey, setReloadKey] = useState(0);
 
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [mongoDonors, setMongoDonors] = useState([]);
-    const [centers, setCenters] = useState([]);
-    const [loadingOptions, setLoadingOptions] = useState(false);
-    const [donationData, setDonationData] = useState({ donorId: '', volumeMl: 450, center: '' });
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [trends, setTrends] = useState({ months: [], centers: [] });
 
     const loadStats = useCallback((signal) => {
         withRetry(() => fetchMongoStats(signal), {
@@ -46,7 +41,10 @@ function StatsPanel() {
             signal: signal,
             onAttempt: setAttempt
         })
-            .then((data) => setStats(Array.isArray(data) ? data : []))
+            .then((data) => {
+                setStats(Array.isArray(data) ? data : []);
+                fetchDonationTrends(signal).then(setTrends).catch(() => setTrends({ months: [], centers: [] }));
+            })
             .catch((err) => {
                 if (!signal.aborted) setError(err);
             })
@@ -62,44 +60,6 @@ function StatsPanel() {
         loadStats(controller.signal);
         return () => controller.abort();
     }, [reloadKey, loadStats]);
-
-    const openModal = async () => {
-        setIsModalOpen(true);
-        setLoadingOptions(true);
-        try {
-            const [donors, availableCenters] = await Promise.all([fetchMongoDonors(), fetchTransfusionCenters()]);
-            setMongoDonors(donors);
-            setCenters(availableCenters);
-            setDonationData(prev => ({
-                ...prev,
-                donorId: donors[0]?._id ?? '',
-                center: availableCenters.includes(prev.center) ? prev.center : ''
-            }));
-        } catch (err) {
-            alert(`${t('Не удалось загрузить доноров и центры')}: ${getErrorMessage(err, t)}`);
-        } finally {
-            setLoadingOptions(false);
-        }
-    };
-
-    const handleAddDonation = async (e) => {
-        e.preventDefault();
-        if (!donationData.donorId || !centers.includes(donationData.center)) return;
-        setIsSubmitting(true);
-        try {
-            await addMongoDonation(donationData.donorId, {
-                volumeMl: Number(donationData.volumeMl),
-                center: donationData.center,
-                status: 'completed'
-            });
-            setIsModalOpen(false);
-            setReloadKey(k => k + 1);
-        } catch (err) {
-            alert(`${t('Ошибка')}: ${getErrorMessage(err, t)}`);
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
 
     if (loading) {
         return (
@@ -130,9 +90,7 @@ function StatsPanel() {
         <div className="analytics">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h2 style={{ margin: 0, fontSize: '20px', color: 'var(--text-main)', fontWeight: 600 }}>{t('Аналитика')}</h2>
-                <div style={{ display: 'flex', gap: '12px' }}>
-                    <button className="btn-primary btn-add" onClick={openModal}>{t('Добавить донацию')}</button>
-                </div>
+
             </div>
 
             {stats.length === 0 ? (
@@ -188,50 +146,12 @@ function StatsPanel() {
                 </>
             )}
 
-            {isModalOpen && (
-                <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
-                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                        <button className="modal-close" onClick={() => setIsModalOpen(false)}>{t('Закрыть')}</button>
-                        <h3>{t('Новая донация')}</h3>
-                        <form onSubmit={handleAddDonation} className="modal-form-grid">
-                            <select 
-                                value={donationData.donorId} 
-                                onChange={e => setDonationData({ ...donationData, donorId: e.target.value })}
-                                required
-                            >
-                                <option value="" disabled>{t('Выберите донора')}</option>
-                                {mongoDonors.map(d => (
-                                    <option key={d._id} value={d._id}>
-                                        {d.fullName} — {t(bloodTypeLabels[d.bloodType] || d.bloodType)}
-                                    </option>
-                                ))}
-                            </select>
-                            <input 
-                                type="number" 
-                                placeholder={t('Объём (мл)')}
-                                value={donationData.volumeMl} 
-                                onChange={e => setDonationData({ ...donationData, volumeMl: e.target.value })}
-                                min="200" max="650" required 
-                            />
-                            <select
-                                aria-label={t('Центр переливания')}
-                                value={donationData.center}
-                                onChange={e => setDonationData({ ...donationData, center: e.target.value })}
-                                disabled={loadingOptions}
-                                required
-                            >
-                                <option value="" disabled>{t(loadingOptions ? 'Загрузка центров…' : 'Выберите центр переливания')}</option>
-                                {centers.map(center => <option key={center} value={center}>{center}</option>)}
-                            </select>
-                            <div className="modal-actions" style={{ marginTop: '10px' }}>
-                                <button type="submit" className="btn-primary" disabled={isSubmitting || loadingOptions}>
-                                    {t(isSubmitting ? 'Сохранение...' : 'Добавить')}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+            {trends.months.length > 0 && <div className="chart-card"><h3>{t('Сдачи по месяцам')}</h3><div className="trend-chart">
+                {trends.months.map((month) => <div key={month.label} className="trend-row"><span>{month.label}</span><div className="chart-track"><div className="chart-bar" style={{ width: `${month.count / Math.max(...trends.months.map((item) => item.count)) * 100}%` }} /></div><strong>{month.count}</strong></div>)}
+            </div></div>}
+            {trends.centers.length > 0 && <div className="chart-card"><h3>{t('Сдачи по центрам')}</h3><div className="trend-chart">
+                {trends.centers.map((center) => <div key={center.name} className="trend-row"><span>{center.name}</span><div className="chart-track"><div className="chart-bar" style={{ width: `${center.volumeMl / Math.max(...trends.centers.map((item) => item.volumeMl)) * 100}%` }} /></div><strong>{center.volumeMl.toLocaleString(locale)} {t('мл')}</strong></div>)}
+            </div></div>}
         </div>
     );
 }

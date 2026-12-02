@@ -6,13 +6,15 @@ import LoginForm from './components/LoginForm';
 import Chat from './components/Chat';
 import StatsPanel from './components/StatsPanel';
 import Profile from './components/Profile';
+import Notifications from './components/Notifications';
+import AdminPanel from './components/AdminPanel';
 import { checkSession, logout } from './api';
 import { DonorsProvider } from './context/DonorsContext';
 import { useLanguage, useTheme } from './context/SettingsContext';
 import './App.css';
 
 function HeaderSettings() {
-    const { theme, toggleTheme } = useTheme();
+    const { theme, setTheme } = useTheme();
     const { language, setLanguage, t } = useLanguage();
     const [isOpen, setIsOpen] = useState(false);
     const settingsRef = useRef(null);
@@ -56,10 +58,17 @@ function HeaderSettings() {
             </button>
             <div className="settings-panel" id="header-settings" hidden={!isOpen}>
                 <div className="settings-heading">{t('Настройки')}</div>
-                <label className="settings-row">
-                    <span>{t('Темная тема')}</span>
-                    <input className="settings-switch" type="checkbox" role="switch" checked={theme === 'dark'} onChange={toggleTheme} />
-                </label>
+                <div className="settings-theme">
+                    <span id="settings-theme-label">{t('Тема оформления')}</span>
+                    <div className="settings-theme-options" role="group" aria-labelledby="settings-theme-label">
+                        {['light', 'dark', 'system'].map((option) => <button
+                            key={option}
+                            type="button"
+                            aria-pressed={theme === option}
+                            onClick={() => setTheme(option)}
+                        >{t({ light: 'Светлая', dark: 'Тёмная', system: 'Системная' }[option])}</button>)}
+                    </div>
+                </div>
                 <div className="settings-row">
                     <span>{t('Язык интерфейса')}</span>
                     <div className="settings-languages" role="group" aria-label={t('Язык интерфейса')}>
@@ -119,11 +128,12 @@ function App() {
     const { t } = useLanguage();
     const [session, setSession] = useState(() => localStorage.getItem('token') ? 'checking' : 'anonymous');
     const [sessionCheck, setSessionCheck] = useState(0);
+    const [currentUser, setCurrentUser] = useState(null);
     const [donorFiltersSlot, setDonorFiltersSlot] = useState(null);
     const isAuth = session === 'authenticated';
 
     useEffect(() => {
-        const handler = () => setSession('anonymous');
+        const handler = () => { setSession('anonymous'); setCurrentUser(null); };
         window.addEventListener('logout', handler);
         return () => window.removeEventListener('logout', handler);
     }, []);
@@ -133,8 +143,8 @@ function App() {
 
         const controller = new AbortController();
         checkSession(controller.signal)
-            .then(() => {
-                if (!controller.signal.aborted) setSession('authenticated');
+            .then((user) => {
+                if (!controller.signal.aborted) { setCurrentUser(user); setSession('authenticated'); }
             })
             .catch((error) => {
                 if (controller.signal.aborted) return;
@@ -157,6 +167,7 @@ function App() {
     const handleLogout = () => {
         logout();
         setSession('anonymous');
+        setCurrentUser(null);
     };
 
     return (
@@ -169,6 +180,7 @@ function App() {
                     </div>
                     <div className="header-actions">
                         <HeaderSettings />
+                        {isAuth && <Notifications key={currentUser?.id} />}
                         {isAuth && <Profile onLogout={handleLogout} />}
                     </div>
                 </div>
@@ -181,6 +193,7 @@ function App() {
                             <NavLink className="tab" to="/catalog">{t('Доноры')}</NavLink>
                             <NavLink className="tab" to="/dashboard">{t('Аналитика')}</NavLink>
                             <NavLink className="tab" to="/chat">{t('Чат')}</NavLink>
+                            {currentUser?.role === 'admin' && <NavLink className="tab" to="/admin">{t('Администратор')}</NavLink>}
                         </nav>
                         <div className="sidebar-filter-slot" ref={setDonorFiltersSlot} />
                     </div>
@@ -189,7 +202,7 @@ function App() {
                     <Routes>
                         <Route path="/" element={<Navigate to="/catalog" replace />} />
                         <Route element={<PublicLayout />}>
-                            <Route path="/login" element={<LoginPage session={session} onLogin={() => setSession('authenticated')} />} />
+                            <Route path="/login" element={<LoginPage session={session} onLogin={() => { setSession('authenticated'); checkSession().then(setCurrentUser).catch(() => {}); }} />} />
                             <Route path="/about" element={
                                 <section className="route-card">
                                     <h2>{t('О проекте')}</h2>
@@ -205,11 +218,12 @@ function App() {
                         </Route>
                         <Route element={<PrivateRoute session={session} retry={retrySession} />}>
                             <Route path="/catalog">
-                                <Route index element={<DonorList filtersSlot={donorFiltersSlot} />} />
-                                <Route path=":id" element={<DonorDetails />} />
+                                <Route index element={<DonorList filtersSlot={donorFiltersSlot} currentUser={currentUser} />} />
+                                <Route path=":id" element={<DonorDetails currentUser={currentUser} />} />
                             </Route>
                             <Route path="/dashboard" element={<StatsPanel />} />
                             <Route path="/chat" element={<Chat />} />
+                            <Route path="/admin" element={currentUser?.role === 'admin' ? <AdminPanel /> : <Navigate to="/catalog" replace />} />
                         </Route>
                     </Routes>
                 </main>

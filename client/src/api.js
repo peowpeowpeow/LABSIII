@@ -41,7 +41,9 @@ const fromServer = (d) => ({
     bloodType: d.bloodType,
     phone: d.phone,
     email: d.email || '',
-    registrationDate: d.registrationDate || ''
+    registrationDate: d.registrationDate || '',
+    userId: d.userId ?? null,
+    donations: d.donations || []
 });
 
 const toServer = (d) => ({
@@ -49,7 +51,8 @@ const toServer = (d) => ({
     bloodType: d.bloodType,
     phone: d.phone,
     email: d.email || null,
-    registrationDate: d.registrationDate || null
+    registrationDate: d.registrationDate || null,
+    ...(d.initialDonation ? { initialDonation: d.initialDonation } : {})
 });
 
 
@@ -65,7 +68,8 @@ export function logout() {
 
 
 export async function checkSession(signal) {
-    await api.get('/auth/me', { signal });
+    const res = await api.get('/auth/me', { signal });
+    return res.data;
 }
 
 export async function fetchDonor(id, signal) {
@@ -130,4 +134,49 @@ export function getErrorMessage(err, t = (text) => text) {
     if (status >= 500) return `${t('Ошибка сервера')} (${status})`;
     
     return data?.error ? t(data.error) : `${t('Ошибка')} ${status}`;
+}
+
+export async function fetchNotifications() {
+    const res = await api.get('/notifications');
+    return res.data;
+}
+
+export async function markNotificationRead(id) {
+    const res = await api.patch(`/notifications/${encodeURIComponent(id)}/read`);
+    return res.data;
+}
+
+export async function fetchUnlinkedAccounts() {
+    const res = await api.get(`${MONGO_DONORS_URL}/accounts/unlinked`);
+    return res.data;
+}
+
+export async function linkDonorAccount(id, userId) {
+    const res = await api.patch(`${MONGO_DONORS_URL}/${encodeURIComponent(id)}/owner`, { userId });
+    return fromServer(res.data);
+}
+
+export async function confirmDonation(donorId, donationId) {
+    const res = await api.patch(`${MONGO_DONORS_URL}/${encodeURIComponent(donorId)}/donations/${encodeURIComponent(donationId)}`, { status: 'completed' });
+    return res.data;
+}
+
+export async function register(email, password, name) {
+    const res = await api.post('/auth/register', { email, password, name });
+    return res.data;
+}
+
+export async function markAllNotificationsRead() {
+    const res = await api.patch('/notifications/read-all');
+    return res.data;
+}
+
+export async function fetchAdminOverview() {
+    const res = await api.get('/admin/overview');
+    return res.data;
+}
+
+export async function fetchDonationTrends(signal) {
+    const res = await api.get(`${MONGO_DONORS_URL}/stats/trends`, { signal });
+    return res.data;
 }

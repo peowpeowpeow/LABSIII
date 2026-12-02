@@ -10,10 +10,14 @@ const migrateDonors = require('./mongo/migrate-donors');
 const { authenticate } = require('./middleware/auth');
 const logRequest = require('./middleware/logger');
 const mongoose = require('mongoose');
+const Donor = require('./mongo/models/Donor');
+const Notification = require('./mongo/models/Notification');
 
 const authRoutes = require('./routes/auth');
 const profileRoutes = require('./routes/profile');
+const adminRoutes = require('./routes/admin');
 const mongoDonorRoutes = require('./mongo/routes/donors');
+const notificationRoutes = require('./mongo/routes/notifications');
 const initSocket = require('./socket');
 
 const app = express();
@@ -45,14 +49,16 @@ app.get('/health', async (req, res) => {
 
 app.use('/auth', authRoutes);
 app.use('/profile', profileRoutes);
+app.use('/admin', adminRoutes);
 app.use('/mongo/donors', mongoDonorRoutes);
+app.use('/notifications', notificationRoutes);
 
 app.use('/donors', (req, res, next) => {
     if (['GET', 'HEAD'].includes(req.method)) return next();
     authenticate(req, res, next);
 }, (req, res, next) => {
     if (['POST', 'PUT', 'PATCH'].includes(req.method) && /^\/(?:[^/]+\/?)?$/.test(req.path)) {
-        const fields = ['fullName', 'bloodType', 'phone', 'email', 'registrationDate'];
+        const fields = ['fullName', 'bloodType', 'phone', 'email', 'registrationDate', 'initialDonation'];
         const body = req.body || {};
         req.body = Object.fromEntries(fields.filter((key) => Object.hasOwn(body, key))
             .map((key) => [key, body[key]]));
@@ -79,6 +85,7 @@ async function start() {
     if (mongoose.connection.readyState !== 1) {
         throw new Error('MongoDB недоступна');
     }
+    await Promise.all([Donor.init(), Notification.init()]);
     await migrateDonors();
 
     const server = http.createServer(app);

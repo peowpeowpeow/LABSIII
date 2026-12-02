@@ -3,19 +3,35 @@ import { english } from './translations';
 
 const LanguageContext = createContext(null);
 const ThemeContext = createContext(null);
+const systemThemeQuery = '(prefers-color-scheme: dark)';
+
+function savedTheme() {
+    try {
+        const theme = localStorage.getItem('theme');
+        return theme === 'light' || theme === 'dark' ? theme : 'system';
+    } catch {
+        return 'system';
+    }
+}
 
 export function SettingsProvider({ children }) {
-    const [theme, setTheme] = useState(() => {
-        const savedTheme = localStorage.getItem('theme');
-        if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
-        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    });
+    const [theme, setTheme] = useState(savedTheme);
+    const [systemTheme, setSystemTheme] = useState(() => window.matchMedia(systemThemeQuery).matches ? 'dark' : 'light');
     const [language, setLanguage] = useState(() => localStorage.getItem('language') === 'en' ? 'en' : 'ru');
+    const resolvedTheme = theme === 'system' ? systemTheme : theme;
 
     useEffect(() => {
-        document.body.classList.toggle('dark-theme', theme === 'dark');
-        localStorage.setItem('theme', theme);
-    }, [theme]);
+        const media = window.matchMedia(systemThemeQuery);
+        const update = (event) => setSystemTheme(event.matches ? 'dark' : 'light');
+        media.addEventListener('change', update);
+        update(media);
+        return () => media.removeEventListener('change', update);
+    }, []);
+
+    useEffect(() => {
+        document.documentElement.dataset.theme = resolvedTheme;
+        try { localStorage.setItem('theme', theme); } catch {}
+    }, [theme, resolvedTheme]);
 
     useEffect(() => {
         document.documentElement.lang = language;
@@ -24,8 +40,9 @@ export function SettingsProvider({ children }) {
 
     const appearance = useMemo(() => ({
         theme,
-        toggleTheme: () => setTheme((value) => value === 'light' ? 'dark' : 'light')
-    }), [theme]);
+        resolvedTheme,
+        setTheme
+    }), [theme, resolvedTheme]);
 
     const localization = useMemo(() => ({
         language,

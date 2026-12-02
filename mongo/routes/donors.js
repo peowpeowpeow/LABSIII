@@ -2,6 +2,9 @@ const express = require('express');
 const Donor = require('../models/Donor');
 const centers = require('../../config/transfusion-centers');
 const mongoose = require('mongoose');
+const { User } = require('../../models');
+const { authenticate } = require('../../middleware/auth');
+const { notifyAdmins, notifyUser } = require('../notify');
 
 const router = express.Router();
 
@@ -83,6 +86,21 @@ function readDonation(body, required) {
     return data;
 }
 
+async function mayEditDonor(req, res, next) {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Некорректный id' });
+        const donor = await Donor.findById(req.params.id);
+        if (!donor) return res.status(404).json({ error: 'Донор не найден' });
+        if (req.user.role !== 'admin' && donor.userId !== Number(req.user.id)) {
+            return res.status(403).json({ error: 'Можно изменять только свою карточку' });
+        }
+        req.editableDonor = donor;
+        next();
+    } catch (err) { handleError(err, res); }
+}
+
+router.use(authenticate);
+
 router.get('/', async (req, res) => {
     try {
         const filter = {};
@@ -109,7 +127,8 @@ router.get('/stats', async (req, res) => {
             {
                 $group: {
                     _id: '$bloodType',
-                    donors: { $addToSet: '$fullName' },
+                    donors: { $addToSet: '$_id' },
+                    donorNames: { $addToSet: '$fullName' },
                     donationsCount: { $sum: 1 },
                     totalVolumeMl: { $sum: '$donations.volumeMl' }
                 }
@@ -119,7 +138,7 @@ router.get('/stats', async (req, res) => {
                     _id: 0,
                     bloodType: '$_id',
                     donorsCount: { $size: '$donors' },
-                    donorNames: '$donors',
+                    donorNames: 1,
                     donationsCount: 1,
                     totalVolumeMl: 1
                 }
@@ -130,6 +149,52 @@ router.get('/stats', async (req, res) => {
     } catch (err) {
         handleError(err, res);
     }
+});
+
+router.get('/accounts/unlinked', authenticate, async (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Доступ запрещён' });
+    try {
+        const users = await User.findAll({ where: { role: 'user' }, attributes: ['id', 'name', 'email'] });
+        const linked = await Donor.distinct('userId', { userId: { $exists: true } });
+        res.json(users.filter((user) => !linked.includes(user.id)));
+    } catch (err) { handleError(err, res); }
+});
+
+router.patch('/:id/owner', async (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Доступ запрещён' });
+    try {
+        const userId = Number(req.body?.userId);
+        if (!Number.isSafeInteger(userId) || userId < 1) badRequest('Укажите пользователя');
+        const user = await User.findByPk(userId);
+        if (!user || user.role !== 'user') return res.status(404).json({ error: 'Пользователь не найден' });
+        if (await Donor.exists({ userId, _id: { $ne: req.params.id } })) return res.status(409).json({ error: 'У пользователя уже есть карточка' });
+        const donor = await Donor.findOneAndUpdate(
+            { _id: req.params.id, userId: { $exists: false } },
+            { $set: { userId } },
+            { returnDocument: 'after', runValidators: true }
+        );
+        if (!donor) return res.status(409).json({ error: 'Карточка уже привязана или не найдена' });
+        res.json(donor);
+    } catch (err) { handleError(err, res); }
+});
+
+router.get('/stats/trends', async (req, res) => {
+    try {
+        const completed = [{ $unwind: '$donations' }, { $match: { 'donations.status': 'completed' } }];
+        const [months, centerStats] = await Promise.all([
+            Donor.aggregate([...completed, { $group: {
+                _id: { $dateToString: { format: '%Y-%m', date: { $ifNull: ['$donations.completedAt', '$donations.date'] } } },
+                count: { $sum: 1 }
+            } }, { $sort: { _id: 1 } }, { $limit: 24 }]),
+            Donor.aggregate([...completed, { $group: {
+                _id: '$donations.center', volumeMl: { $sum: '$donations.volumeMl' }
+            } }, { $sort: { volumeMl: -1 } }, { $limit: 10 }])
+        ]);
+        res.json({
+            months: months.map((item) => ({ label: item._id, count: item.count })),
+            centers: centerStats.map((item) => ({ name: item._id, volumeMl: item.volumeMl }))
+        });
+    } catch (err) { handleError(err, res); }
 });
 
 router.get('/:id', async (req, res) => {
@@ -148,7 +213,21 @@ router.post('/', async (req, res) => {
         for (const key of donorOptional) {
             if (data[key] == null || data[key] === '') delete data[key];
         }
+        if (req.user.role !== 'admin') {
+            if (await Donor.exists({ userId: Number(req.user.id) })) return res.status(409).json({ error: 'У вас уже есть карточка донора' });
+            data.userId = Number(req.user.id);
+            data.email = req.user.email;
+        }
+        if (req.body.initialDonation != null) {
+            const donation = readDonation(req.body.initialDonation, ['volumeMl', 'center']);
+            if (!centers.includes(donation.center)) badRequest('Выберите центр переливания из списка');
+            data.donations = [{ ...donation, status: 'planned' }];
+        }
         const donor = await Donor.create(data);
+        if (donor.donations.length) await announceAppointment(donor, donor.donations[0]);
+        try {
+            await notifyAdmins(`donor:${donor._id}`, `Добавлена карточка донора ${donor.fullName}`, `/catalog/${donor._id}`);
+        } catch (notificationError) { console.error('Ошибка уведомления о карточке:', notificationError); }
         res.status(201).json(donor);
     } catch (err) {
         handleError(err, res);
@@ -179,11 +258,14 @@ async function updateDonor(req, res) {
     }
 }
 
-router.put('/:id', updateDonor);
-router.patch('/:id', updateDonor);
+router.put('/:id', mayEditDonor, updateDonor);
+router.patch('/:id', mayEditDonor, updateDonor);
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', mayEditDonor, async (req, res) => {
     try {
+        if (req.user.role !== 'admin' && req.editableDonor.donations.some((donation) => donation.status === 'completed')) {
+            return res.status(403).json({ error: 'Карточку с подтверждёнными сдачами удаляет только администратор' });
+        }
         const donor = await Donor.findByIdAndDelete(req.params.id);
         if (!donor) return res.status(404).json({ error: 'Донор не найден' });
         res.status(204).send();
@@ -215,16 +297,22 @@ router.get('/:id/donations/:donationId', async (req, res) => {
     }
 });
 
-router.post('/:id/donations', async (req, res) => {
+router.post('/:id/donations', mayEditDonor, async (req, res) => {
     try {
         const data = readDonation(req.body, ['volumeMl', 'center']);
         if (!centers.includes(data.center)) badRequest('Выберите центр переливания из списка');
-        const donor = await Donor.findByIdAndUpdate(req.params.id, { $push: { donations: data } }, {
+        if (req.user.role !== 'admin' && data.status === 'completed') return res.status(403).json({ error: 'Подтвердить сдачу может администратор' });
+        const donationId = new mongoose.Types.ObjectId();
+        const record = { ...data, _id: donationId };
+        if (data.status === 'completed') record.completedAt = data.date ? new Date(data.date) : new Date();
+        const donor = await Donor.findByIdAndUpdate(req.params.id, { $push: { donations: record } }, {
             returnDocument: 'after',
             runValidators: true
         });
         if (!donor) return res.status(404).json({ error: 'Донор не найден' });
         
+        if (data.status === 'completed') await announceDonation(donor, donor.donations.id(donationId));
+        else await announceAppointment(donor, donor.donations.id(donationId));
         res.status(201).json(donor);
     } catch (err) {
         handleError(err, res);
@@ -236,7 +324,11 @@ async function updateDonation(req, res) {
         const { id, donationId } = req.params;
         const full = req.method === 'PUT';
         const data = readDonation(req.body, full ? donationFields : []);
+        if (req.user.role !== 'admin' && data.status === 'completed') return res.status(403).json({ error: 'Подтвердить сдачу может администратор' });
         const donationObjectId = new mongoose.Types.ObjectId(donationId);
+        const previous = req.editableDonor.donations.id(donationObjectId);
+        if (!previous) return res.status(404).json({ error: 'Донация не найдена' });
+        if (req.user.role !== 'admin' && previous.status === 'completed') return res.status(403).json({ error: 'Подтверждённую сдачу изменяет только администратор' });
         const donationMatch = { _id: donationObjectId };
         const filter = { _id: id, donations: { $elemMatch: donationMatch } };
         const usesLegacyCenter = data.center !== undefined && !centers.includes(data.center);
@@ -244,6 +336,9 @@ async function updateDonation(req, res) {
         const update = {};
         for (const [key, value] of Object.entries(data)) {
             update[`donations.$[elem].${key}`] = value;
+        }
+        if (data.status === 'completed' && previous.status !== 'completed') {
+            update['donations.$[elem].completedAt'] = new Date();
         }
 
         const increment = req.body.increaseVolumeMl;
@@ -275,17 +370,21 @@ async function updateDonation(req, res) {
             if (donation && update.$inc) badRequest('Итоговый объём должен быть от 200 до 650 мл');
         }
         if (!donor) return res.status(404).json({ error: 'Донация не найдена' });
+        if (data.status === 'completed' && previous.status !== 'completed') await announceDonation(donor, donor.donations.id(donationObjectId));
         res.json(donor);
     } catch (err) {
         handleError(err, res);
     }
 }
 
-router.put('/:id/donations/:donationId', updateDonation);
-router.patch('/:id/donations/:donationId', updateDonation);
+router.put('/:id/donations/:donationId', mayEditDonor, updateDonation);
+router.patch('/:id/donations/:donationId', mayEditDonor, updateDonation);
 
-router.delete('/:id/donations/:donationId', async (req, res) => {
+router.delete('/:id/donations/:donationId', mayEditDonor, async (req, res) => {
     try {
+        const previous = req.editableDonor.donations.id(req.params.donationId);
+        if (!previous) return res.status(404).json({ error: 'Донация не найдена' });
+        if (req.user.role !== 'admin' && previous.status === 'completed') return res.status(403).json({ error: 'Подтверждённую сдачу удаляет только администратор' });
         const donor = await Donor.findOneAndUpdate(
             { _id: req.params.id, 'donations._id': req.params.donationId },
             { $pull: { donations: { _id: req.params.donationId } } },
@@ -297,5 +396,29 @@ router.delete('/:id/donations/:donationId', async (req, res) => {
         handleError(err, res);
     }
 });
+
+async function announceAppointment(donor, donation) {
+    if (!donation || donation.status !== 'planned') return;
+    const key = `appointment:${donor._id}:${donation._id}`;
+    const link = `/catalog/${donor._id}`;
+    try {
+        await Promise.all([
+            notifyAdmins(key, `${donor.fullName} записан(а) на сдачу крови в центре ${donation.center}`, link),
+            notifyUser(donor.userId, key, `Вы записаны на сдачу крови в центре ${donation.center}`, link)
+        ]);
+    } catch (err) { console.error('Ошибка уведомления о записи:', err); }
+}
+
+async function announceDonation(donor, donation) {
+    if (!donation) return;
+    const key = `donation:${donor._id}:${donation._id}`;
+    const link = `/catalog/${donor._id}`;
+    try {
+        await Promise.all([
+            notifyAdmins(key, `${donor.fullName} сдал(а) ${donation.volumeMl} мл крови в центре ${donation.center}`, link),
+            notifyUser(donor.userId, key, `Вы сдали ${donation.volumeMl} мл крови в центре ${donation.center}`, link)
+        ]);
+    } catch (err) { console.error('Ошибка уведомления о сдаче:', err); }
+}
 
 module.exports = router;

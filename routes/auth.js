@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { User } = require('../models');
 const { authenticate } = require('../middleware/auth');
+const { notifyAdmins } = require('../mongo/notify');
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -43,6 +44,11 @@ router.post('/register', async (req, res) => {
             name: finalName
         });
 
+        try {
+            await notifyAdmins(`registration:${user.id}`, `Зарегистрировался пользователь ${user.name} (${user.email})`);
+        } catch (notificationError) {
+            console.error('Ошибка уведомления о регистрации:', notificationError);
+        }
         res.status(201).json({ id: user.id, email: user.email, role: user.role, name: user.name });
     } catch (err) {
         if (err.name === 'SequelizeUniqueConstraintError') {

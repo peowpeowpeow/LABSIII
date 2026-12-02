@@ -1,12 +1,13 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
-    addDonor, updateDonor, deleteDonor, getErrorMessage
+    addDonor, updateDonor, deleteDonor, getErrorMessage, fetchUnlinkedAccounts, linkDonorAccount, fetchTransfusionCenters
 } from '../api';
 import { useDonors, useDonorsDispatch, MAX_RETRIES } from '../context/DonorsContext';
 import { useLanguage } from '../context/SettingsContext';
 import Toast from './Toast';
+import { todayLocal } from '../utils/dates';
 import '../App.css';
 
 const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -25,12 +26,31 @@ const emptyForm = { fullName: '', bloodType: 'A+', phone: '', email: '', registr
 let nextPendingId = 0;
 const donorNameOrder = new Intl.Collator('ru');
 
-function DonorList({ filtersSlot }) {
+function DonorList({ filtersSlot, currentUser }) {
     const { visibleDonors: donors, loading, error, attempt } = useDonors();
     const dispatch = useDonorsDispatch();
     const { t } = useLanguage();
 
+    const [accounts, setAccounts] = useState([]);
+    const isAdmin = currentUser?.role === 'admin';
+    const canEdit = (donor) => isAdmin || donor.userId === currentUser?.id;
+    useEffect(() => {
+        if (isAdmin) fetchUnlinkedAccounts().then(setAccounts).catch(() => {});
+    }, [isAdmin]);
+    const linkAccount = async (donor, id) => {
+        if (!id) return;
+        try {
+            const updated = await linkDonorAccount(donor.id, Number(id));
+            dispatch({ type: 'CHANGE_SAVED', id: donor.id, donor: updated });
+            setAccounts((list) => list.filter((user) => user.id !== Number(id)));
+        } catch (error) { showToast(getErrorMessage(error, t)); }
+    };
     const [form, setForm] = useState(emptyForm);
+    const [centers, setCenters] = useState([]);
+    const [initialVolume, setInitialVolume] = useState('');
+    const [initialCenter, setInitialCenter] = useState('');
+    const [initialDate, setInitialDate] = useState('');
+    useEffect(() => { fetchTransfusionCenters().then(setCenters).catch(() => {}); }, []);
     const [editingId, setEditingId] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -89,9 +109,17 @@ function DonorList({ filtersSlot }) {
             showToast(t('Заполните ФИО и телефон'));
             return;
         }
+        if ((initialVolume || initialCenter) && (!initialVolume || !initialCenter)) {
+            showToast(t('Укажите объём и центр сдачи'));
+            return;
+        }
         const data = { ...form };
+        if (!editingId && initialVolume && initialCenter) data.initialDonation = { volumeMl: Number(initialVolume), center: initialCenter, date: initialDate };
         const id = editingId;
         setForm(emptyForm);
+        setInitialVolume('');
+        setInitialCenter('');
+        setInitialDate('');
         setEditingId(null);
         setIsModalOpen(false);
 
@@ -102,6 +130,9 @@ function DonorList({ filtersSlot }) {
     const openAddModal = () => {
         setEditingId(null);
         setForm(emptyForm);
+        setInitialVolume('');
+        setInitialCenter('');
+        setInitialDate(todayLocal());
         setIsModalOpen(true);
     };
 
@@ -229,7 +260,7 @@ function DonorList({ filtersSlot }) {
                             {bloodTypes.map((type) => <option key={type} value={type}>{t(bloodTypeLabels[type])}</option>)}
                         </select>
                         <button className="btn-export" onClick={exportToCSV}>{t('В CSV')}</button>
-                        <button className="btn-primary btn-add" onClick={openAddModal}>{t('+ Добавить')}</button>
+                        {(isAdmin || !donors.some((donor) => donor.userId === currentUser?.id)) && <button className="btn-primary btn-add" onClick={openAddModal}>{t('+ Добавить')}</button>}
                     </div>
 
                     {filteredDonors.length === 0 ? (
@@ -251,8 +282,9 @@ function DonorList({ filtersSlot }) {
                                         </div>
                                     </div>
                                     <div className="donor-actions">
-                                        <button className="btn-edit" disabled={donor.pending} onClick={() => handleEdit(donor)}>{t('Изменить')}</button>
-                                        <button className="btn-delete" disabled={donor.pending} onClick={() => handleDelete(donor.id)}>{t('Удалить')}</button>
+                                        {canEdit(donor) && <button className="btn-edit" disabled={donor.pending} onClick={() => handleEdit(donor)}>{t('Изменить')}</button>}
+                                        {canEdit(donor) && <button className="btn-delete" disabled={donor.pending} onClick={() => handleDelete(donor.id)}>{t('Удалить')}</button>}
+                                        {isAdmin && !donor.userId && !donor.pending && <select aria-label={t('Привязать аккаунт')} value="" onChange={(e) => linkAccount(donor, e.target.value)}><option value="">{t('Привязать аккаунт')}</option>{accounts.map((user) => <option key={user.id} value={user.id}>{user.name} ({user.email})</option>)}</select>}
                                     </div>
                                 </li>
                             ))}
@@ -282,6 +314,16 @@ function DonorList({ filtersSlot }) {
                                     title={t('Дата регистрации')}
                                 />
                             </div>
+                            {!editingId && <div className="initial-donation-fields">
+                                <h4>{t('Запись на сдачу крови')}</h4>
+                                <p>{t('Укажите центр и объём, если планируете сдачу')}</p>
+                                <input type="number" min="200" max="650" value={initialVolume} onChange={(event) => setInitialVolume(event.target.value)} placeholder={t('Объём, мл')} aria-label={t('Объём, мл')} />
+                                <select value={initialCenter} onChange={(event) => setInitialCenter(event.target.value)} aria-label={t('Центр переливания')}>
+                                    <option value="">{t('Выберите центр')}</option>
+                                    {centers.map((center) => <option key={center} value={center}>{center}</option>)}
+                                </select>
+                                <label>{t('Планируемая дата')}<input type="date" value={initialDate} onChange={(event) => setInitialDate(event.target.value)} required={Boolean(initialVolume || initialCenter)} /></label>
+                            </div>}
                             <div className="modal-actions">
                                 <button type="submit" className="btn-primary">
                                     {t(editingId ? 'Сохранить' : 'Добавить')}

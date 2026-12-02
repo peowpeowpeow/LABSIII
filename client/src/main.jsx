@@ -5,6 +5,11 @@ import App from './App.jsx';
 import { SettingsProvider } from './context/SettingsContext';
 import './index.css';
 
+try {
+    localStorage.removeItem('savedEmail');
+    localStorage.removeItem('savedPassword');
+} catch {}
+
 createRoot(document.getElementById('root')).render(
     <StrictMode>
         <BrowserRouter>

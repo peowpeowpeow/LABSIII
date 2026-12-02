@@ -4,6 +4,7 @@ const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const donationSchema = new mongoose.Schema({
     date: { type: Date, default: Date.now },
+    completedAt: { type: Date },
     volumeMl: {
         type: Number,
         required: [true, 'Укажите объём крови'],
@@ -34,6 +35,7 @@ const donorSchema = new mongoose.Schema({
     email: { type: String, trim: true, lowercase: true, unique: true, sparse: true },
     registrationDate: { type: String, match: /^\d{4}-\d{2}-\d{2}$/ },
     legacyPostgresId: { type: Number, unique: true, sparse: true, select: false },
+    userId: { type: Number, unique: true, sparse: true },
     address: addressSchema,
     contraindications: [String],
     donations: [donationSchema]
