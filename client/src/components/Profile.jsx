@@ -3,27 +3,15 @@ import { useLanguage } from '../context/SettingsContext';
 
 const AVATAR_COLORS = ['#d32f2f', '#3498db', '#27ae60', '#f39c12', '#8e44ad', '#e67e22'];
 
-function Profile({ onLogout }) {
+function Profile({ user, onLogout }) {
     const { t } = useLanguage();
     const [isOpen, setIsOpen] = useState(false);
-    const [userName, setUserName] = useState('');
-    const [userEmail, setUserEmail] = useState('');
+    const userName = user?.name || user?.email?.split('@')[0] || 'Пользователь';
+    const userEmail = user?.email || 'Пользователь';
     const [avatarColor, setAvatarColor] = useState(AVATAR_COLORS[0]);
     const dropdownRef = useRef(null);
 
     useEffect(() => {
-        const token = localStorage.getItem('token');
-        if (token) {
-            try {
-                const payload = JSON.parse(atob(token.split('.')[1]));
-                setUserEmail(payload.email || 'Пользователь');
-                setUserName(payload.name || payload.email.split('@')[0]);
-            } catch (e) {
-                setUserEmail('Пользователь');
-                setUserName('Пользователь');
-            }
-        }
-        
         const savedColor = localStorage.getItem('avatarColor');
         if (savedColor) setAvatarColor(savedColor);
     }, []);
