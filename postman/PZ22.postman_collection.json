@@ -1,0 +1,642 @@
+{
+  "info": {
+    "name": "ДонорКровь · ПЗ 2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "GET /api/donors",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/donors",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.json().items).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/donors?auth=1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/donors?auth=1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Смирнова Елена\",\n  \"bloodType\": \"B+\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"donorsId\", pm.response.json().id);",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.json().id).to.be.a(\"number\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/donors/{{donorsId}}",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/donors/{{donorsId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT /api/donors/{{donorsId}}?auth=1",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/donors/{{donorsId}}?auth=1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Смирнова Елена\",\n  \"bloodType\": \"B+\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PATCH /api/donors/{{donorsId}}?auth=1",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/donors/{{donorsId}}?auth=1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bloodType\": \"AB-\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.json().bloodType).to.eql(\"AB-\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/centers",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/centers",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.json().items).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/centers?auth=1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/centers?auth=1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Центр Восток\",\n  \"address\": \"Минск, ул. Тестовая, 7\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"centersId\", pm.response.json().id);",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.json().id).to.be.a(\"number\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/centers/{{centersId}}",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/centers/{{centersId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT /api/centers/{{centersId}}?auth=1",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/centers/{{centersId}}?auth=1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Центр Восток\",\n  \"address\": \"Минск, ул. Тестовая, 7\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PATCH /api/centers/{{centersId}}?auth=1",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/centers/{{centersId}}?auth=1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"address\": \"Минск, ул. Тестовая, 9\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.json().address).to.eql(\"Минск, ул. Тестовая, 9\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/appointments",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/appointments",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.json().items).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/appointments?auth=1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/appointments?auth=1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"donorId\": {{donorsId}},\n  \"centerId\": {{centersId}},\n  \"date\": \"2025-01-15\",\n  \"time\": \"10:00\",\n  \"status\": \"done\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"appointmentsId\", pm.response.json().id);",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.json().id).to.be.a(\"number\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/appointments/{{appointmentsId}}",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/appointments/{{appointmentsId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT /api/appointments/{{appointmentsId}}?auth=1",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/appointments/{{appointmentsId}}?auth=1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"donorId\": {{donorsId}},\n  \"centerId\": {{centersId}},\n  \"date\": \"2025-01-15\",\n  \"time\": \"10:00\",\n  \"status\": \"done\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PATCH /api/appointments/{{appointmentsId}}?auth=1",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/appointments/{{appointmentsId}}?auth=1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"cancelled\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.json().status).to.eql(\"cancelled\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/donors/{{donorsId}}/appointments",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/donors/{{donorsId}}/appointments",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.json().total).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE /api/donors/{{donorsId}}?auth=1",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/donors/{{donorsId}}?auth=1",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE /api/centers/{{centersId}}?auth=1",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/centers/{{centersId}}?auth=1",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/donors?bloodType=AB%2B&order=desc&limit=2",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/donors?bloodType=AB%2B&order=desc&limit=2",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/donors",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/donors",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Смирнова Елена\",\n  \"bloodType\": \"B+\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пустое имя",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/donors?auth=1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"   \"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE /api/appointments/{{appointmentsId}}?auth=1",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/appointments/{{appointmentsId}}?auth=1",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.text()).to.eql(\"\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/appointments/{{appointmentsId}}",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/appointments/{{appointmentsId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE /api/centers/{{centersId}}?auth=1",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/centers/{{centersId}}?auth=1",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.text()).to.eql(\"\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/centers/{{centersId}}",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/centers/{{centersId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE /api/donors/{{donorsId}}?auth=1",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/donors/{{donorsId}}?auth=1",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Ответ\", () => { pm.expect(pm.response.text()).to.eql(\"\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/donors/{{donorsId}}",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/donors/{{donorsId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

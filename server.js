@@ -23,6 +23,8 @@ Object.assign(app.locals, helpers);
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(logger);
 app.use(auth);
+app.use('/api', require('./api/router')());
+app.get('/manage', (req, res) => res.render('manage', { title: 'Управление записями' }));
 app.use(express.urlencoded({
   extended: false,
   limit: limits.request.bodyLimit,

@@ -13,6 +13,7 @@
       <a class="brand" href="<%= link('/') %>"><span class="brand__drop">&#9679;</span> ДонорКровь</a>
 
       <nav class="nav">
+        <a class="nav__link <%= currentPath === "/manage" ? "is-active" : "" %>" href="<%= link("/manage") %>">Управление API</a>
         <a class="nav__link <%= currentPath === '/' ? 'is-active' : '' %>" href="<%= link('/') %>">Записи</a>
         <a class="nav__link <%= currentPath === '/add' ? 'is-active' : '' %>" href="<%= link('/add') %>">Записаться</a>
         <a class="nav__link nav__link--demo" href="<%= link('/no-such-page') %>">Страница 404</a>

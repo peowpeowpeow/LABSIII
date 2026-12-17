@@ -1,0 +1,31 @@
+<%- include('partials/header') %>
+<section class="registry" data-auth="<%= user.isAuthenticated %>">
+  <h1>Управление записями</h1>
+  <p class="muted">Учебные данные REST API хранятся до перезапуска сервера. Файловые записи первого занятия доступны в разделе «Записи».</p>
+  <% if (!user.isAuthenticated) { %>
+  <p><a href="/manage?auth=1">Войти в учебный режим</a>, чтобы добавлять и изменять данные.</p>
+  <% } %>
+  <div class="tools" id="tabs">
+    <button data-key="donors">Доноры</button><button data-key="centers">Центры</button><button data-key="appointments">Визиты</button>
+  </div>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Поиск по ФИО" aria-label="Поиск" maxlength="100">
+    <select id="filter" aria-label="Фильтр"></select>
+    <button id="order">А → Я</button>
+    <button id="refresh">Обновить</button>
+    <% if (user.isAuthenticated) { %><button class="btn btn--primary" id="create">Добавить</button><% } %>
+  </div>
+  <p id="notice" role="status"></p>
+  <div id="records"></div>
+  <div class="tools"><button id="prev">Назад</button><span id="count"></span><button id="next">Далее</button></div>
+  <dialog id="editor">
+    <form id="editForm">
+      <h2 id="heading"></h2>
+      <div id="controls"></div>
+      <p id="problem" role="alert"></p>
+      <div class="tools"><button class="btn btn--primary" id="save">Сохранить</button><button type="button" id="closeDialog">Закрыть</button></div>
+    </form>
+  </dialog>
+</section>
+<script src="/js/manage.js" defer></script>
+<%- include('partials/footer') %>

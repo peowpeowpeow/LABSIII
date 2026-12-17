@@ -155,3 +155,17 @@ h2 { font-size: 1.15rem; margin: 0 0 12px; }
   .topbar__inner, .nav, .user { flex-wrap: wrap; height: auto; }
   .topbar { position: static; }
 }
+
+.registry .tools, .registry article {display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+.registry article, .registry dialog {background:white;border:1px solid var(--line);border-radius:12px;padding:20px;overflow-wrap:anywhere}
+.registry article div {flex:1 1 270px;min-width:0}
+.registry button:not(.btn), .registry input, .registry select {font:inherit;padding:8px 12px;border:1px solid #cbd0d9;background:white;color:var(--ink);border-radius:8px;max-width:100%}
+.registry button:not(:disabled) {cursor:pointer}
+.registry button:disabled {opacity:.5}
+.registry button[aria-pressed=true], .registry button:not(.btn):hover {background:var(--red-soft);color:var(--red-dark);border-color:var(--red)}
+.registry dialog {width:min(440px,92vw);color:var(--ink)}
+.registry dialog::backdrop {background:#15192870}
+.registry label {display:block;margin:10px 0}
+.registry label :is(input,select) {display:block;width:100%;margin-top:4px}
+.registry #problem, .registry button.remove {color:var(--red-dark)}
+.registry .tools [hidden] {display:none}
