@@ -31,9 +31,12 @@
     <!-- Предупреждение о сбое журнала запросов -->
     <% if (typeof logWarning !== 'undefined' && logWarning) { %>
       <div class="log-warning">
-        <div class="container"><strong>Журнал запросов недоступен.</strong> <%= logWarning %></div>
+        <div class="container"><strong>Основной журнал недоступен.</strong> <%= logWarning %></div>
       </div>
     <% } %>
   </header>
 
   <main class="container main">
+    <% if (typeof dataWarning !== 'undefined' && dataWarning) { %>
+      <div class="alert" role="status"><%= dataWarning %></div>
+    <% } %>

@@ -7,7 +7,7 @@ const router = express.Router();
 
 // Чтение файла данных перед обработчиком (при сбое Express передаёт ошибку в errorHandler)
 function loadData(req, res, next) {
-  storage.load();
+  res.locals.dataWarning = storage.load();
   next();
 }
 

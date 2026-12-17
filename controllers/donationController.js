@@ -1,6 +1,6 @@
 const storage = require('../utils/storage');
 const journal = require('../utils/journal');
-const { AppError } = require('../utils/appError');
+const names = new Intl.Collator('ru', { sensitivity: 'accent' });
 const { validateDonation } = require('../utils/validation');
 const { STATUSES, LIMITS, toISODate, addDays } = require('../utils/helpers');
 
@@ -41,7 +41,8 @@ function list(req, res) {
 
   const items = all
     .filter((d) => !status || d.status === status)
-    .sort((a, b) => (b.donationDate + b.donationTime).localeCompare(a.donationDate + a.donationTime));
+    .sort((a, b) => names.compare(a.donorName.trim(), b.donorName.trim()) ||
+      (b.donationDate + b.donationTime).localeCompare(a.donationDate + a.donationTime));
 
   const stats = {
     total: all.length,
@@ -75,7 +76,7 @@ function addForm(req, res) {
   res.render('add', formLocals(emptyForm(), {}));
 }
 
-// POST /add — проверка данных, запись в журнал и в файл данных, редирект на главную
+// POST /add — проверка данных, сохранение и журналирование, редирект на главную
 function addSubmit(req, res) {
   const body = req.body || {};
   const { errors, data, isValid } = validateDonation(body, storage.donations);
@@ -88,20 +89,14 @@ function addSubmit(req, res) {
     return res.status(422).render('add', formLocals(values, errors));
   }
 
-  // Создание записи — критичная операция: без записи в журнал она запрещена
-  try {
-    journal.write(`[${new Date().toLocaleString('ru-RU')}] Создание записи: ${data.donorName}, ${data.donationDate} ${data.donationTime}`);
-  } catch (err) {
-    throw new AppError(500, `Запись на донацию не сохранена, так как журнал запросов недоступен. ${err.userMessage}`, err.hint, err.cause);
-  }
-
   const donation = storage.add(data);
+  journal.write('Создана запись №' + donation.id);
   res.redirect(res.locals.link(`/?created=${donation.id}`));
 }
 
 // GET /login — страница входа (имитация)
 function loginPage(req, res) {
-  const returnTo = /^\/[A-Za-z0-9/_-]*$/.test(req.query.returnTo || '') && !req.query.returnTo.startsWith('//')
+  const returnTo = typeof req.query.returnTo === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(req.query.returnTo || '') && !req.query.returnTo.startsWith('//')
     ? req.query.returnTo
     : '/';
   res.render('login', { title: 'Вход', returnTo });

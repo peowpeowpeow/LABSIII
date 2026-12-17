@@ -4,3 +4,7 @@ data/donations.json
 data/*.tmp
 .env
 .DS_Store
+
+recovery/
+.store-initialized
+data/*.invalid-*

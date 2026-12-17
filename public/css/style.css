@@ -147,3 +147,11 @@ h2 { font-size: 1.15rem; margin: 0 0 12px; }
   .grid-2, .row { grid-template-columns: 1fr; }
   .details { grid-template-columns: 1fr; }
 }
+
+/* Длинные ФИО и непрерывные строки в карточках */
+.main, .alert, .log-warning, .table td { overflow-wrap: anywhere; }
+.main *, .topbar__inner > * { min-width: 0; }
+@media (max-width: 640px) {
+  .topbar__inner, .nav, .user { flex-wrap: wrap; height: auto; }
+  .topbar { position: static; }
+}

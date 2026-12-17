@@ -49,7 +49,7 @@ function requiredText(raw, label, { min = 1, max }) {
 function numberField(raw, label, { min, max, maxLength, decimal = false, unit = '' }) {
   const base = requiredText(raw, label, { max: 1000 });
   if (base.error) return base;
-  const str = base.value.replace(/\s/g, '');
+  const str = base.value;
 
   if (str.length > maxLength) return { error: `«${label}»: слишком длинное значение, не более ${maxLength} символов` };
   if (str.startsWith('-')) return { error: `«${label}» не может быть отрицательным (значение должно быть ≥ 0)` };
@@ -158,7 +158,9 @@ function validateDonation(body, existing) {
 
   // E-mail: необязателен, но обязателен при уведомлении по e-mail
   const emailRaw = clean(body.email);
-  if (typeof body.email === 'string' && body.email.length > 0 && emailRaw === '') {
+  if (body.email !== undefined && typeof body.email !== 'string') {
+    errors.email = 'Некорректное значение адреса';
+  } else if (typeof body.email === 'string' && body.email.length > 0 && emailRaw === '') {
     errors.email = '«E-mail» не может состоять только из пробелов';
   } else if (emailRaw === '') {
     if (data.notifyBy === 'email') errors.email = 'Для уведомления по e-mail укажите адрес электронной почты';
@@ -173,7 +175,11 @@ function validateDonation(body, existing) {
 
   // Комментарий: необязателен, строка из пробелов считается пустой, длина ограничена
   const comment = cleanMultiline(body.comment);
-  if (comment.length > F.comment.max) {
+  if (body.comment !== undefined && typeof body.comment !== 'string') {
+    errors.comment = 'Некорректное значение комментария';
+  } else if (body.comment && !comment) {
+    errors.comment = 'Комментарий не может состоять только из пробелов';
+  } else if (comment.length > F.comment.max) {
     errors.comment = `«Комментарий»: максимум ${F.comment.max} символов (сейчас ${comment.length})`;
   } else {
     data.comment = comment;

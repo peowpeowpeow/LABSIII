@@ -4,6 +4,7 @@
   "description": "ПЗ №1: Middleware и шаблонизатор EJS. Платформа для донорства крови (запись, уведомления, история). Данные и журнал запросов хранятся в файлах.",
   "main": "server.js",
   "scripts": {
+    "test": "node --test",
     "start": "node server.js",
     "dev": "node --watch server.js"
   },

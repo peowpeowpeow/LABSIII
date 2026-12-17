@@ -1,20 +1,34 @@
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const { fromFsError } = require('./appError');
 
-const LOG_DIR = path.join(__dirname, '..', 'logs');
-const LOG_FILE = path.join(LOG_DIR, 'requests.log');
-const LOG_NAME = 'logs/requests.log';
+function append(folder, line) {
+  const dir = path.join(__dirname, '..', folder);
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'requests.log');
+  if (fs.existsSync(file) && !fs.lstatSync(file).isFile()) {
+    throw Object.assign(new Error(), { code: 'EISDIR' });
+  }
+  fs.appendFileSync(file, line + '\n', 'utf8');
+}
 
-// Запись строки в журнал: папка и файл создаются, если их нет; сбой превращается в понятную ошибку
+// Сбой журнала не должен отменять запись донора.
 function write(line) {
   try {
-    fs.mkdirSync(LOG_DIR, { recursive: true });
-    fs.appendFileSync(LOG_FILE, line + '\n', 'utf8');
-  } catch (err) {
-    throw fromFsError(err, 'журнала запросов', LOG_NAME,
-      'Проверьте, что папка logs существует и файл requests.log не защищён от записи и не заменён папкой.');
+    append('logs', line);
+    return null;
+  } catch (error) {
+    console.error(fromFsError(error, 'журнала', 'logs/requests.log').message);
+    const reason = error.code === 'EISDIR' ? 'Путь журнала занят папкой.' :
+      'Не удалось открыть журнал для записи.';
+    try {
+      append('recovery', line);
+      return reason + ' Используется резервный журнал.';
+    } catch (backupError) {
+      console.error('[Журнал]', backupError.code, line);
+      return reason + ' События выводятся в консоль сервера.';
+    }
   }
 }
 
-module.exports = { write, LOG_NAME };
+module.exports = { write };
