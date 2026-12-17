@@ -21,6 +21,14 @@ Object.assign(app.locals, helpers);
 
 // Глобальные middleware: статика, логирование, авторизация, разбор формы с ограничением размера
 app.use(express.static(path.join(__dirname, 'public')));
+// Прямое открытие и обновление вложенных маршрутов React.
+const client = path.join(__dirname, 'client', 'dist');
+app.use('/app', express.static(client));
+app.get('/app/{*rest}', (req, res) => {
+  res.sendFile(path.join(client, 'index.html'), err => {
+    if (err && !res.headersSent) res.status(503).send('Соберите клиент: npm run build --prefix client');
+  });
+});
 app.use(logger);
 app.use(auth);
 app.use('/api', require('./api/router')());
@@ -39,7 +47,13 @@ app.use(notFound);
 app.use(errorHandler);
 
 // Запуск сервера
-app.listen(PORT, () => {
+app.listen(PORT, error => {
+  if (error) {
+    console.error(error.code === 'EADDRINUSE' ? 'Порт ' + PORT + ' занят. Выберите другой PORT.' : error);
+    process.exitCode = 1;
+    return;
+  }
+  console.log('React: http://localhost:' + PORT + '/app/');
   console.log(`Сервер запущен: http://localhost:${PORT}`);
   console.log(`С авторизацией:  http://localhost:${PORT}/?auth=1`);
 });

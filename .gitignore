@@ -8,3 +8,5 @@ data/*.tmp
 recovery/
 .store-initialized
 data/*.invalid-*
+
+client/dist/
