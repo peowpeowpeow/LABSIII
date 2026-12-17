@@ -1,3 +1,6 @@
+import { SettingsProvider } from './settings'
+import { GoalScope } from './GoalContext'
+import { Demo } from './Demo'
 import React from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { AuthProvider, PrivateRoute, Login } from './Auth'
@@ -6,7 +9,7 @@ import { Catalog, Donor, Dashboard } from './Donors'
 
 export default function App() {
   return (
-    <AuthProvider>
+    <SettingsProvider><AuthProvider><GoalScope>
       <Routes>
         {/* Общая шапка остаётся при переходах между страницами. */}
         <Route element={<Layout />}>
@@ -15,6 +18,7 @@ export default function App() {
           {/* Динамический сегмент читается в Donor через useParams. */}
           <Route path="donors/:id" element={<Donor />} />
           <Route path="about" element={<About />} />
+          <Route path="demo" element={<Demo />} />
           <Route path="login" element={<Login />} />
           {/* PrivateRoute проверяет вход до показа кабинета. */}
           <Route element={<PrivateRoute />}>
@@ -23,6 +27,6 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
-    </AuthProvider>
+    </GoalScope></AuthProvider></SettingsProvider>
   )
 }

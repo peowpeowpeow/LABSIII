@@ -1,3 +1,4 @@
+import { useSettings } from './settings'
 import React, { createContext, useContext, useState } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useData } from './data'
@@ -28,6 +29,7 @@ export function PrivateRoute() {
 }
 
 export function Login() {
+  const { t } = useSettings()
   const { id, login } = useAuth()
   const navigate = useNavigate()
   const { state } = useLocation()
@@ -39,15 +41,15 @@ export function Login() {
     navigate('/dashboard', { replace: true })
   }
   return <section className="panel narrow">
-    <small>Личный кабинет</small><h1>Вход</h1>
-    <p>{state?.from ? 'Для доступа к кабинету войдите. ' : ''}
-      Выберите учебный профиль донора. Пароль не требуется.</p>
+    <small>{t('Личный кабинет', 'Dashboard')}</small><h1>{t('Вход', 'Log in')}</h1>
+    <p>{state?.from ? t('Для доступа к кабинету войдите. ', 'Log in to view your dashboard. ') : ''}
+      {t('Выберите учебный профиль донора. Пароль не требуется.', 'Choose a demo donor profile. No password is required.')}</p>
     {!result.data ? <Loading {...result} /> : result.data.length ?
       <form onSubmit={enter}>
-        <label>Донор<select name="donor" required>
+        <label>{t('Донор', 'Donor')}<select name="donor" required>
           {result.data.map(d => <option key={d.id} value={d.id}>{d.name} · № {d.id}</option>)}
         </select></label>
-        <button>Войти в кабинет</button>
-      </form> : <p>Профилей пока нет.</p>}
+        <button>{t('Войти в кабинет', 'Open dashboard')}</button>
+      </form> : <p>{t('Профилей пока нет.', 'No profiles available.')}</p>}
   </section>
 }

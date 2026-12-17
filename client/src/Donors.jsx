@@ -1,3 +1,5 @@
+import { GoalsPanel } from './Goals'
+import { useSettings } from './settings'
 import React from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useData } from './data'
@@ -6,6 +8,7 @@ import { useAuth } from './Auth'
 import { NotFound } from './Pages'
 
 export function Catalog() {
+  const { t } = useSettings()
   const result = useData()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') || ''
@@ -20,14 +23,14 @@ export function Catalog() {
     setParams(next, { replace: true })
   }
   return <>
-    <h1>Доноры</h1>
+    <h1>{t('Доноры', 'Donors')}</h1>
     <div className="tools">
-      <input type="search" value={q} placeholder="Поиск по фамилии или имени"
-        aria-label="Поиск донора" onChange={e => update('q', e.target.value)} />
+      <input type="search" value={q} placeholder={t('Поиск по фамилии или имени', 'Search by name')}
+        aria-label={t('Поиск донора', 'Find a donor')} onChange={e => update('q', e.target.value)} />
       <button className="quiet" onClick={() => update('sort', desc ? '' : 'desc')}>
-        {desc ? 'Я → А' : 'А → Я'}</button>
+        {desc ? t('Я → А', 'Z → A') : t('А → Я', 'A → Z')}</button>
     </div>
-    {!rows.length && <p>Совпадений нет.</p>}
+    {!rows.length && <p>{t('Совпадений нет.', 'No results.')}</p>}
     {rows.map(d => <Link className="row" key={d.id} to={String(d.id)}
       state={{ search: params.toString() }}>
       <b>{d.bloodType}</b><strong>{d.name}</strong><span>№ {d.id} →</span>
@@ -48,19 +51,21 @@ export function Dashboard() {
 }
 
 function Profile({ id, personal, search }) {
+  const { t } = useSettings()
   const result = useData(id)
   if (result.data === null) return <NotFound donor />
   if (!result.data) return <Loading {...result} />
   const { donor, visits, centers } = result.data
-  const labels = { planned: 'Запланирован', done: 'Выполнен', cancelled: 'Отменён' }
+  const labels = { planned: t('Запланирован', 'Scheduled'), done: t('Выполнен', 'Completed'), cancelled: t('Отменён', 'Cancelled') }
   return <>
-    <Link to={{ pathname: '/donors', search }}>← Все доноры</Link>
+    <Link to={{ pathname: '/donors', search }}>{t('← Все доноры', '← All donors')}</Link>
     <section className="panel profile">
-      <small>{personal ? 'Личный кабинет' : 'Карточка донора'} · № {id}</small>
+      <small>{personal ? t('Личный кабинет', 'Dashboard') : t('Карточка донора', 'Donor profile')} · № {id}</small>
       <h1>{donor.name}</h1>
-      <p>Группа крови <b>{donor.bloodType}</b></p>
-      <h2>{personal ? 'Мои визиты' : 'Визиты'}</h2>
-      {!visits.length && <p>Визитов пока нет.</p>}
+      <p>{t('Группа крови', 'Blood type')} <b>{donor.bloodType}</b></p>
+      {personal && <GoalsPanel />}
+      <h2>{personal ? t('Мои визиты', 'My visits') : t('Визиты', 'Visits')}</h2>
+      {!visits.length && <p>{t('Визитов пока нет.', 'No visits yet.')}</p>}
       {visits.map(v => {
         const center = centers.find(c => c.id === v.centerId)
         return <article key={v.id}>
